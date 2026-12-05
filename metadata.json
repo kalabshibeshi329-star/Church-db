@@ -1,0 +1,6 @@
+{
+  "name": "የቤተክርስትያን ምዕመናን ዳታቤዝ — Church Registry",
+  "description": "የቤተክርስትያን ምዕመናን እና የአገልግሎት ክፍሎች መረጃ ማስተዳደሪያ ዳታቤዝ (Church Members & Ministries Management System powered by Supabase).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,257 @@
+import { AlertCircle, Database, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { type FormEvent, useState } from 'react';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+
+interface AuthScreenProps {
+  onOpenSetupGuide: () => void;
+}
+
+export function AuthScreen({ onOpenSetupGuide }: AuthScreenProps) {
+  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    if (!supabase || !isSupabaseConfigured) {
+      setErrorMessage(
+        'የSupabase ግንኙነት አልተዋቀረም። እባክዎ VITE_SUPABASE_URL እና VITE_SUPABASE_ANON_KEY ያስገቡ።'
+      );
+      return;
+    }
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || password.length < 6) {
+      setErrorMessage('ትክክለኛ Email እና ቢያንስ 6 ፊደላት ያለው Password ያስገቡ።');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      if (mode === 'login') {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: trimmedEmail,
+          password,
+        });
+        if (error) {
+          setErrorMessage(
+            error.message === 'Invalid login credentials'
+              ? 'የገባው Email ወይም Password ትክክል አይደለም።'
+              : error.message
+          );
+        }
+      } else {
+        const { data, error } = await supabase.auth.signUp({
+          email: trimmedEmail,
+          password,
+        });
+        if (error) {
+          setErrorMessage(error.message);
+        } else if (data.session === null) {
+          setSuccessMessage(
+            'መለያው ተፈጥሯል! እባክዎ የEmail መልዕክትዎን በማረጋገጥ ወይም በአስተዳዳሪ በማጽደቅ ይግቡ።'
+          );
+          setMode('login');
+        }
+      }
+    } catch {
+      setErrorMessage('ከዳታቤዙ ጋር መገናኘት አልተቻለም። እባክዎ ኢንተርኔትዎን ያረጋግጡ።');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-10 sm:px-6">
+      <div className="mx-auto w-full max-w-md">
+        <div className="mb-8 text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-white text-rose-900">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              className="h-6 w-6"
+              aria-hidden="true"
+            >
+              <path d="M12 3v18M7 8.5h10" strokeLinecap="round" />
+            </svg>
+          </div>
+          <h1 className="text-balance text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            ሩሆቦት ሙሉ ወንጌል — የምዕመናን እና የአገልግሎት ዳታቤዝ
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-600">
+            Ruhobot Mulu Wengel Church Database
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
+          {!isSupabaseConfigured && (
+            <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+                <div className="space-y-2">
+                  <p className="font-medium">
+                    Supabase ገና አልተገናኘም (Configuration Needed)
+                  </p>
+                  <p className="text-xs leading-relaxed text-amber-800">
+                    መተግበሪያውን ለመጠቀም <code className="font-mono">VITE_SUPABASE_URL</code> እና{' '}
+                    <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> ማስገባት ያስፈልጋል።
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onOpenSetupGuide}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-900 underline underline-offset-2 hover:text-rose-950"
+                  >
+                    <Database className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>SQL እና የVercel መመሪያን ይመልከቱ</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="mb-6 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setErrorMessage(null);
+                setSuccessMessage(null);
+              }}
+              className={`min-h-[40px] rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                mode === 'login'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              ይግቡ (Sign In)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('signup');
+                setErrorMessage(null);
+                setSuccessMessage(null);
+              }}
+              className={`min-h-[40px] rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                mode === 'signup'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              መለያ ፍጠር (Register)
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="auth-email" className="mb-1.5 block text-sm font-medium text-slate-700">
+                ኢሜይል (Email)
+              </label>
+              <div className="relative">
+                <Mail
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  id="auth-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@church.org"
+                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="auth-password"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
+                የይለፍ ቃል (Password)
+              </label>
+              <div className="relative">
+                <Lock
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  id="auth-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="ቢያንስ 6 ፊደላት / Min 6 chars"
+                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pr-10 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            {errorMessage && (
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+              >
+                {errorMessage}
+              </div>
+            )}
+
+            {successMessage && (
+              <div
+                role="status"
+                className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800"
+              >
+                {successMessage}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-rose-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-rose-950 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-900"
+            >
+              {loading
+                ? 'በመጠበቅ ላይ... (Please wait)'
+                : mode === 'login'
+                  ? 'ወደ ዳታቤዝ ይግቡ (Sign In)'
+                  : 'መለያ ይፍጠሩ (Create Account)'}
+            </button>
+          </form>
+        </div>
+
+        <div className="mt-5 flex items-center justify-between px-1 text-xs text-slate-500">
+          <span>የምዕመናን መረጃ ደህንነት የተጠበቀ ነው</span>
+          <button
+            type="button"
+            onClick={onOpenSetupGuide}
+            className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-rose-900 hover:underline"
+          >
+            <Database className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>SQL &amp; Vercel መመሪያ</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
