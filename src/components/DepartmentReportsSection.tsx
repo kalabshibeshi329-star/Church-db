@@ -35,6 +35,8 @@ interface DepartmentReportsSectionProps {
   onSave: (input: DepartmentReportInput, existingId?: string) => Promise<void>;
   onDelete: (report: DepartmentReport) => Promise<void>;
   onRetry: () => void;
+  lockedDepartment?: string | null;
+  isSeniorPastor?: boolean;
 }
 
 type PortalViewMode = 'portal' | 'reports';
@@ -80,6 +82,8 @@ export function DepartmentReportsSection({
   onSave,
   onDelete,
   onRetry,
+  lockedDepartment,
+  isSeniorPastor = true,
 }: DepartmentReportsSectionProps) {
   const [viewMode, setViewMode] = useState<PortalViewMode>('portal');
   const [portalSearchQuery, setPortalSearchQuery] = useState('');
@@ -99,18 +103,36 @@ export function DepartmentReportsSection({
   const [deleting, setDeleting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const effectiveDepartmentFilter = lockedDepartment ?? departmentFilter;
+  const scopedReports = useMemo(
+    () => (lockedDepartment ? reports.filter((r) => r.department === lockedDepartment) : reports),
+    [reports, lockedDepartment]
+  );
+  const lockedSectorMeta = useMemo(
+    () =>
+      lockedDepartment
+        ? MINISTRY_DEPARTMENTS.find((d) => d.value === lockedDepartment) ?? null
+        : null,
+    [lockedDepartment]
+  );
+
   const portalStats = useMemo(() => {
-    const totalReports = reports.length;
-    const pendingReports = reports.filter((r) => r.status === 'ቀርቧል').length;
+    const totalReports = scopedReports.length;
+    const pendingReports = scopedReports.filter((r) => r.status === 'ቀርቧል').length;
     const avgPerformance =
       totalReports > 0
         ? Math.round(
-            reports.reduce((acc, r) => acc + clampPerformanceScore(r.performance_score ?? 0), 0) /
-              totalReports
+            scopedReports.reduce(
+              (acc, r) => acc + clampPerformanceScore(r.performance_score ?? 0),
+              0
+            ) / totalReports
           )
         : 0;
-    const totalPrograms = reports.reduce((acc, r) => acc + Math.max(0, r.programs_held_count ?? 0), 0);
-    const totalNewSouls = reports.reduce(
+    const totalPrograms = scopedReports.reduce(
+      (acc, r) => acc + Math.max(0, r.programs_held_count ?? 0),
+      0
+    );
+    const totalNewSouls = scopedReports.reduce(
       (acc, r) => acc + Math.max(0, r.new_souls_or_members_count ?? 0),
       0
     );
@@ -119,7 +141,7 @@ export function DepartmentReportsSection({
       const deptMembersCount = members.filter((m) => m.department === dept.value).length;
       const deptRosterEntries = roster.filter((r) => r.department === dept.value);
       const deptLeaders = deptRosterEntries.filter((r) => r.is_leader);
-      const deptReports = reports.filter((r) => r.department === dept.value);
+      const deptReports = scopedReports.filter((r) => r.department === dept.value);
       const deptAvgScore =
         deptReports.length > 0
           ? Math.round(
@@ -153,7 +175,7 @@ export function DepartmentReportsSection({
       totalNewSouls,
       sectorCards,
     };
-  }, [reports, members, roster]);
+  }, [scopedReports, members, roster]);
 
   const filteredSectorCards = useMemo(() => {
     const q = portalSearchQuery.trim().toLowerCase();
@@ -170,7 +192,7 @@ export function DepartmentReportsSection({
 
   const filteredReports = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return reports.filter((r) => {
+    return scopedReports.filter((r) => {
       const matchesQuery =
         !q ||
         r.department.toLowerCase().includes(q) ||
@@ -178,15 +200,16 @@ export function DepartmentReportsSection({
         r.submitted_by.toLowerCase().includes(q) ||
         (r.planned_activities ?? '').toLowerCase().includes(q) ||
         r.activities_summary.toLowerCase().includes(q);
-      const matchesDept = departmentFilter === 'all' || r.department === departmentFilter;
+      const matchesDept =
+        effectiveDepartmentFilter === 'all' || r.department === effectiveDepartmentFilter;
       const matchesFreq = frequencyFilter === 'all' || r.report_frequency === frequencyFilter;
       const matchesStatus = statusFilter === 'all' || r.status === statusFilter;
       return matchesQuery && matchesDept && matchesFreq && matchesStatus;
     });
-  }, [reports, searchQuery, departmentFilter, frequencyFilter, statusFilter]);
+  }, [scopedReports, searchQuery, effectiveDepartmentFilter, frequencyFilter, statusFilter]);
 
   const openAddModalForDepartment = (departmentValue?: string) => {
-    const targetDept = departmentValue ?? MINISTRY_DEPARTMENTS[0].value;
+    const targetDept = lockedDepartment ?? departmentValue ?? MINISTRY_DEPARTMENTS[0].value;
     const deptLeader = roster.find((r) => r.department === targetDept && r.is_leader);
     setEditingReport(null);
     setForm({
@@ -282,19 +305,38 @@ export function DepartmentReportsSection({
   const getDepartmentLabel = (deptValue: string) =>
     MINISTRY_DEPARTMENTS.find((d) => d.value === deptValue)?.label ?? deptValue;
 
+  const activeSingleSector = lockedDepartment
+    ? portalStats.sectorCards.find((s) => s.value === lockedDepartment) ?? null
+    : null;
+  const effectiveViewMode: PortalViewMode = lockedDepartment ? 'reports' : viewMode;
+
   return (
     <div className="space-y-5">
       {/* Top KPI Summary Strip */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">
-            የአገልግሎት ዘርፎች (Sectors)
-          </p>
-          <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
-            {MINISTRY_DEPARTMENTS.length}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">ሁሉም የቤተክርስትያን ክፍሎች</p>
-        </div>
+        {lockedDepartment && activeSingleSector ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <p className="text-xs font-medium text-slate-500">
+              የክፍሉ ምዕመናን እና ተጠሪዎች
+            </p>
+            <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
+              {activeSingleSector.deptMembersCount}
+            </p>
+            <p className="font-mono-tabular mt-1 text-xs text-slate-500">
+              ተጠሪዎች፦ {activeSingleSector.deptLeadersCount}
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <p className="text-xs font-medium text-slate-500">
+              የአገልግሎት ዘርፎች (Sectors)
+            </p>
+            <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
+              {MINISTRY_DEPARTMENTS.length}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">ሁሉም የቤተክርስትያን ክፍሎች</p>
+          </div>
+        )}
 
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">
@@ -331,59 +373,89 @@ export function DepartmentReportsSection({
         </div>
       </div>
 
-      {/* Portal / Reports View Switcher & Primary CTA */}
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-flex rounded-lg bg-slate-100 p-1">
-          <button
-            type="button"
-            onClick={() => setViewMode('portal')}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
-              viewMode === 'portal'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>የአገልግሎት ዘርፎች ፖርታል ({MINISTRY_DEPARTMENTS.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('reports')}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
-              viewMode === 'reports'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>የቀረቡ ሪፖርቶች ({reports.length})</span>
-          </button>
+      {/* Portal Header / View Switcher */}
+      {lockedDepartment && lockedSectorMeta ? (
+        <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 sm:text-lg">
+              የ{lockedSectorMeta.label} ፖርታል ({lockedSectorMeta.english})
+            </h2>
+            <p className="mt-1 text-xs text-slate-600">{lockedSectorMeta.description}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => exportDepartmentReportsToCsv(filteredReports)}
+              disabled={filteredReports.length === 0}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:text-sm"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>CSV አውርድ</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openAddModalForDepartment(lockedDepartment)}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-rose-900 px-4 py-2 text-xs font-semibold whitespace-nowrap text-white hover:bg-rose-950 sm:text-sm"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>የስራ አፈጻጸም ሙላ</span>
+            </button>
+          </div>
         </div>
+      ) : (
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="inline-flex rounded-lg bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode('portal')}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                viewMode === 'portal'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>የአገልግሎት ዘርፎች ፖርታል ({MINISTRY_DEPARTMENTS.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('reports')}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                viewMode === 'reports'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>የቀረቡ ሪፖርቶች ({scopedReports.length})</span>
+            </button>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => exportDepartmentReportsToCsv(filteredReports)}
-            disabled={filteredReports.length === 0}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:text-sm"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span>CSV አውርድ</span>
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              openAddModalForDepartment(
-                departmentFilter !== 'all' ? departmentFilter : undefined
-              )
-            }
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-rose-900 px-4 py-2 text-xs font-semibold whitespace-nowrap text-white hover:bg-rose-950 sm:text-sm"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>የስራ አፈጻጸም ሙላ</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => exportDepartmentReportsToCsv(filteredReports)}
+              disabled={filteredReports.length === 0}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:text-sm"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>CSV አውርድ</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                openAddModalForDepartment(
+                  departmentFilter !== 'all' ? departmentFilter : undefined
+                )
+              }
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-rose-900 px-4 py-2 text-xs font-semibold whitespace-nowrap text-white hover:bg-rose-950 sm:text-sm"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>የስራ አፈጻጸም ሙላ</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {error && (
         <div
@@ -410,7 +482,7 @@ export function DepartmentReportsSection({
             />
           ))}
         </div>
-      ) : viewMode === 'portal' ? (
+      ) : effectiveViewMode === 'portal' ? (
         /* =================================================================
          * 1. MINISTRY SECTORS PORTAL VIEW
          * ================================================================= */
@@ -563,18 +635,24 @@ export function DepartmentReportsSection({
                 />
               </div>
 
-              <select
-                value={departmentFilter}
-                onChange={(e) => setDepartmentFilter(e.target.value)}
-                className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
-              >
-                <option value="all">ሁሉም የአገልግሎት ዘርፎች</option>
-                {MINISTRY_DEPARTMENTS.map((dept) => (
-                  <option key={dept.value} value={dept.value}>
-                    {dept.label}
-                  </option>
-                ))}
-              </select>
+              {lockedDepartment ? (
+                <div className="flex min-h-[42px] items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700">
+                  ክፍል፦ {getDepartmentLabel(lockedDepartment)}
+                </div>
+              ) : (
+                <select
+                  value={departmentFilter}
+                  onChange={(e) => setDepartmentFilter(e.target.value)}
+                  className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+                >
+                  <option value="all">ሁሉም የአገልግሎት ዘርፎች</option>
+                  {MINISTRY_DEPARTMENTS.map((dept) => (
+                    <option key={dept.value} value={dept.value}>
+                      {dept.label}
+                    </option>
+                  ))}
+                </select>
+              )}
 
               <select
                 value={frequencyFilter}
@@ -603,7 +681,7 @@ export function DepartmentReportsSection({
               </select>
             </div>
 
-            {(departmentFilter !== 'all' ||
+            {((!lockedDepartment && departmentFilter !== 'all') ||
               frequencyFilter !== 'all' ||
               statusFilter !== 'all' ||
               searchQuery.trim() !== '') && (
@@ -613,7 +691,9 @@ export function DepartmentReportsSection({
                   <strong className="font-mono-tabular text-slate-900">
                     {filteredReports.length}
                   </strong>
-                  {departmentFilter !== 'all' && ` · ${getDepartmentLabel(departmentFilter)}`}
+                  {!lockedDepartment &&
+                    departmentFilter !== 'all' &&
+                    ` · ${getDepartmentLabel(departmentFilter)}`}
                 </span>
                 <button
                   type="button"
@@ -830,9 +910,10 @@ export function DepartmentReportsSection({
                       የአገልግሎት ዘርፍ (Sector) <span className="text-rose-800">*</span>
                     </label>
                     <select
-                      value={form.department}
+                      value={lockedDepartment ?? form.department}
+                      disabled={Boolean(lockedDepartment)}
                       onChange={(e) => setForm({ ...form, department: e.target.value })}
-                      className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+                      className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none disabled:bg-slate-100"
                     >
                       {MINISTRY_DEPARTMENTS.map((d) => (
                         <option key={d.value} value={d.value}>
@@ -923,8 +1004,9 @@ export function DepartmentReportsSection({
                     </label>
                     <select
                       value={form.status}
+                      disabled={!isSeniorPastor}
                       onChange={(e) => setForm({ ...form, status: e.target.value })}
-                      className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+                      className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none disabled:bg-slate-100"
                     >
                       {REPORT_STATUS_OPTIONS.map((st) => (
                         <option key={st} value={st}>
@@ -1130,14 +1212,19 @@ export function DepartmentReportsSection({
 
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                    የቤተክርስትያን አመራር ግብረመልስ (Leadership Review Feedback)
+                    የዋና መጋቢ / አመራር ግብረመልስ (Leadership Review Feedback)
                   </label>
                   <textarea
                     rows={2}
+                    readOnly={!isSeniorPastor}
                     value={form.leadership_feedback}
                     onChange={(e) => setForm({ ...form, leadership_feedback: e.target.value })}
-                    placeholder="ሪፖርቱን ካዩ በኋላ የሚሰጥ የአመራር አስተያየት እና አቅጣጫ (ከተፈለገ)..."
-                    className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:border-rose-900 focus:bg-white focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+                    placeholder={
+                      isSeniorPastor
+                        ? 'ሪፖርቱን ካዩ በኋላ የሚሰጥ የአመራር አስተያየት እና አቅጣጫ...'
+                        : 'ይህ ክፍል በዋና መጋቢው የሚሞላ ነው (Read-only)'
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:border-rose-900 focus:bg-white focus:ring-2 focus:ring-rose-900/15 focus:outline-none read-only:cursor-not-allowed read-only:text-slate-600"
                   />
                 </div>
               </fieldset>

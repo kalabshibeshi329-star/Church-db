@@ -24,6 +24,7 @@ interface DepartmentRosterSectionProps {
   onSave: (input: DepartmentRosterInput, existingId?: string) => Promise<void>;
   onDelete: (entry: DepartmentRosterEntry) => Promise<void>;
   onRetry: () => void;
+  lockedDepartment?: string | null;
 }
 
 const DEFAULT_ROSTER_FORM: DepartmentRosterInput = {
@@ -43,6 +44,7 @@ export function DepartmentRosterSection({
   onSave,
   onDelete,
   onRetry,
+  lockedDepartment,
 }: DepartmentRosterSectionProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('all');
@@ -57,6 +59,8 @@ export function DepartmentRosterSection({
   const [deletingEntry, setDeletingEntry] = useState<DepartmentRosterEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const effectiveDeptFilter = lockedDepartment ?? departmentFilter;
+
   const filteredRoster = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return roster.filter((item) => {
@@ -66,14 +70,14 @@ export function DepartmentRosterSection({
         item.phone.toLowerCase().includes(q) ||
         item.role_title.toLowerCase().includes(q);
       const matchesDept =
-        departmentFilter === 'all' || item.department === departmentFilter;
+        effectiveDeptFilter === 'all' || item.department === effectiveDeptFilter;
       const matchesRole =
         roleFilter === 'all' ||
         (roleFilter === 'leaders' && item.is_leader) ||
         (roleFilter === 'members' && !item.is_leader);
       return matchesQuery && matchesDept && matchesRole;
     });
-  }, [roster, searchQuery, departmentFilter, roleFilter]);
+  }, [roster, searchQuery, effectiveDeptFilter, roleFilter]);
 
   const leadersCount = useMemo(() => roster.filter((r) => r.is_leader).length, [roster]);
   const membersCount = useMemo(() => roster.filter((r) => !r.is_leader).length, [roster]);
@@ -83,6 +87,7 @@ export function DepartmentRosterSection({
     const defaultRole = presetLeader ? DEPARTMENT_ROLE_OPTIONS[0] : DEPARTMENT_ROLE_OPTIONS[3];
     setForm({
       ...DEFAULT_ROSTER_FORM,
+      department: lockedDepartment ?? DEFAULT_ROSTER_FORM.department,
       role_title: defaultRole.value,
       is_leader: defaultRole.isLeader,
     });
@@ -201,19 +206,25 @@ export function DepartmentRosterSection({
               />
             </div>
 
-            <select
-              value={departmentFilter}
-              onChange={(e) => setDepartmentFilter(e.target.value)}
-              aria-label="በአገልግሎት ክፍል አጣራ"
-              className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
-            >
-              <option value="all">ሁሉም የአገልግሎት ክፍሎች</option>
-              {MINISTRY_DEPARTMENTS.map((dept) => (
-                <option key={dept.value} value={dept.value}>
-                  {dept.label}
-                </option>
-              ))}
-            </select>
+            {lockedDepartment ? (
+              <div className="flex min-h-[42px] items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700">
+                ክፍል፦ {MINISTRY_DEPARTMENTS.find((d) => d.value === lockedDepartment)?.label ?? lockedDepartment}
+              </div>
+            ) : (
+              <select
+                value={departmentFilter}
+                onChange={(e) => setDepartmentFilter(e.target.value)}
+                aria-label="በአገልግሎት ክፍል አጣራ"
+                className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+              >
+                <option value="all">ሁሉም የአገልግሎት ክፍሎች</option>
+                {MINISTRY_DEPARTMENTS.map((dept) => (
+                  <option key={dept.value} value={dept.value}>
+                    {dept.label}
+                  </option>
+                ))}
+              </select>
+            )}
 
             <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
               <button
@@ -509,9 +520,10 @@ export function DepartmentRosterSection({
                     የአገልግሎት ክፍል (Department)
                   </label>
                   <select
-                    value={form.department}
+                    value={lockedDepartment ?? form.department}
+                    disabled={Boolean(lockedDepartment)}
                     onChange={(e) => setForm({ ...form, department: e.target.value })}
-                    className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+                    className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none disabled:bg-slate-100"
                   >
                     {MINISTRY_DEPARTMENTS.map((d) => (
                       <option key={d.value} value={d.value}>

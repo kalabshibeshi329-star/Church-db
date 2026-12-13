@@ -13,6 +13,7 @@ interface MemberFormModalProps {
   initialMember: ChurchMember | null;
   onClose: () => void;
   onSave: (input: ChurchMemberInput, existingId?: string) => Promise<void>;
+  lockedDepartment?: string | null;
 }
 
 const DEFAULT_FORM: ChurchMemberInput = {
@@ -32,6 +33,7 @@ export function MemberFormModal({
   initialMember,
   onClose,
   onSave,
+  lockedDepartment,
 }: MemberFormModalProps) {
   const [form, setForm] = useState<ChurchMemberInput>(DEFAULT_FORM);
   const [submitting, setSubmitting] = useState(false);
@@ -47,15 +49,18 @@ export function MemberFormModal({
         address: initialMember.address ?? '',
         gender: initialMember.gender,
         age_group: initialMember.age_group,
-        department: initialMember.department,
+        department: lockedDepartment ?? initialMember.department,
         salvation_date: initialMember.salvation_date ?? '',
         water_baptism_date: initialMember.water_baptism_date ?? '',
         notes: initialMember.notes ?? '',
       });
     } else {
-      setForm(DEFAULT_FORM);
+      setForm({
+        ...DEFAULT_FORM,
+        department: lockedDepartment ?? DEFAULT_FORM.department,
+      });
     }
-  }, [isOpen, initialMember]);
+  }, [isOpen, initialMember, lockedDepartment]);
 
   if (!isOpen) return null;
 
@@ -246,9 +251,10 @@ export function MemberFormModal({
                 </label>
                 <select
                   id="member-department"
-                  value={form.department}
+                  value={lockedDepartment ?? form.department}
+                  disabled={Boolean(lockedDepartment)}
                   onChange={(e) => setForm({ ...form, department: e.target.value })}
-                  className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+                  className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none disabled:bg-slate-100"
                 >
                   {MINISTRY_DEPARTMENTS.map((dept) => (
                     <option key={dept.value} value={dept.value}>

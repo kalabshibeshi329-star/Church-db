@@ -175,7 +175,7 @@ export function MinistryReports({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => exportMembersToCsv(members, 'ruhobot-all-members')}
+              onClick={() => exportMembersToCsv(members, 'rehobot-all-members')}
               disabled={members.length === 0}
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-rose-900 px-3.5 py-2 text-xs font-medium whitespace-nowrap text-white hover:bg-rose-950 disabled:opacity-50"
             >
@@ -255,7 +255,7 @@ export function MinistryReports({
                   onClick={() =>
                     exportMembersToCsv(
                       row.members,
-                      `ruhobot-${row.english.toLowerCase().replace(/\s+/g, '-')}`
+                      `rehobot-${row.english.toLowerCase().replace(/\s+/g, '-')}`
                     )
                   }
                   disabled={row.count === 0}

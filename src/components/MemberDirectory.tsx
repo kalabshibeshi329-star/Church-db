@@ -36,6 +36,7 @@ interface MemberDirectoryProps {
   onEdit: (member: ChurchMember) => void;
   onDelete: (member: ChurchMember) => void;
   onRetry: () => void;
+  lockedDepartment?: string | null;
 }
 
 export function MemberDirectory({
@@ -56,7 +57,9 @@ export function MemberDirectory({
   onEdit,
   onDelete,
   onRetry,
+  lockedDepartment,
 }: MemberDirectoryProps) {
+  const effectiveDepartmentFilter = lockedDepartment ?? departmentFilter;
   const filteredMembers = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return members.filter((member) => {
@@ -67,17 +70,17 @@ export function MemberDirectory({
         (member.address ?? '').toLowerCase().includes(query);
 
       const matchesDepartment =
-        departmentFilter === 'all' || member.department === departmentFilter;
+        effectiveDepartmentFilter === 'all' || member.department === effectiveDepartmentFilter;
       const matchesGender = genderFilter === 'all' || member.gender === genderFilter;
       const matchesAge = ageGroupFilter === 'all' || member.age_group === ageGroupFilter;
 
       return matchesQuery && matchesDepartment && matchesGender && matchesAge;
     });
-  }, [members, searchQuery, departmentFilter, genderFilter, ageGroupFilter]);
+  }, [members, searchQuery, effectiveDepartmentFilter, genderFilter, ageGroupFilter]);
 
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
-    departmentFilter !== 'all' ||
+    (!lockedDepartment && departmentFilter !== 'all') ||
     genderFilter !== 'all' ||
     ageGroupFilter !== 'all';
 
@@ -102,19 +105,25 @@ export function MemberDirectory({
           </div>
 
           <div className="lg:col-span-3">
-            <select
-              value={departmentFilter}
-              onChange={(e) => onDepartmentFilterChange(e.target.value)}
-              aria-label="በአገልግሎት ክፍል አጣራ"
-              className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
-            >
-              <option value="all">ሁሉም የአገልግሎት ክፍሎች (All Departments)</option>
-              {MINISTRY_DEPARTMENTS.map((dept) => (
-                <option key={dept.value} value={dept.value}>
-                  {dept.label}
-                </option>
-              ))}
-            </select>
+            {lockedDepartment ? (
+              <div className="flex min-h-[42px] items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700">
+                ክፍል፦ {MINISTRY_DEPARTMENTS.find((d) => d.value === lockedDepartment)?.label ?? lockedDepartment}
+              </div>
+            ) : (
+              <select
+                value={departmentFilter}
+                onChange={(e) => onDepartmentFilterChange(e.target.value)}
+                aria-label="በአገልግሎት ክፍል አጣራ"
+                className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+              >
+                <option value="all">ሁሉም የአገልግሎት ክፍሎች (All Departments)</option>
+                {MINISTRY_DEPARTMENTS.map((dept) => (
+                  <option key={dept.value} value={dept.value}>
+                    {dept.label}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3 lg:col-span-3">
@@ -219,7 +228,7 @@ export function MemberDirectory({
             እስካሁን የተመዘገበ ምዕመን የለም
           </h3>
           <p className="mt-1 max-w-md text-sm text-slate-600">
-            የመጀመሪያውን ምዕመን መረጃ በመመዝገብ የሩሆቦት ሙሉ ወንጌል ቤተክርስትያንን ዳታቤዝ ማደራጀት ይጀምሩ።
+            የመጀመሪያውን ምዕመን መረጃ በመመዝገብ የርሆቦት ሙሉ ወንጌል ቤተክርስትያንን ዳታቤዝ ማደራጀት ይጀምሩ።
           </p>
           <button
             type="button"

@@ -32,7 +32,7 @@ function downloadCsvFile(headers: string[], rows: string[][], filenamePrefix: st
 
 export function exportMembersToCsv(
   members: ChurchMember[],
-  filenamePrefix = 'ruhobot-members'
+  filenamePrefix = 'rehobot-members'
 ): void {
   const headers = [
     'ሙሉ ስም (Full Name)',
@@ -65,7 +65,7 @@ export function exportMembersToCsv(
 
 export function exportRosterToCsv(
   roster: DepartmentRosterEntry[],
-  filenamePrefix = 'ruhobot-department-roster'
+  filenamePrefix = 'rehobot-department-roster'
 ): void {
   const headers = [
     'ሙሉ ስም (Full Name)',
@@ -92,7 +92,7 @@ export function exportRosterToCsv(
 
 export function exportDepartmentReportsToCsv(
   reports: DepartmentReport[],
-  filenamePrefix = 'ruhobot-department-reports'
+  filenamePrefix = 'rehobot-department-reports'
 ): void {
   const headers = [
     'የአገልግሎት ክፍል (Department)',
@@ -141,7 +141,7 @@ export function exportDepartmentReportsToCsv(
 
 export function exportMinistersToCsv(
   ministers: MinisterRecord[],
-  filenamePrefix = 'ruhobot-ministers'
+  filenamePrefix = 'rehobot-ministers'
 ): void {
   const headers = [
     'ሙሉ ስም (Full Name)',

@@ -1,5 +1,5 @@
 export const SUPABASE_SCHEMA_SQL = `-- =============================================================================
--- ሩሆቦት ሙሉ ወንጌል — የምዕመናን እና የአገልግሎት ዳታቤዝ (Ruhobot Mulu Wengel Church Database)
+-- ርሆቦት ሙሉ ወንጌል — የምዕመናን እና የአገልግሎት ዳታቤዝ (Rehobot Mulu Wengel Church Database)
 -- ይህንን ኮድ በSupabase SQL Editor ውስጥ ለጥፈው "Run" ይጫኑ።
 -- =============================================================================
 
@@ -12,6 +12,195 @@ begin
   return new;
 end;
 $$;
+
+-- 0. የፖርታል መግቢያ እና የክፍል ፈቃዶች (portal_accounts)
+create table if not exists public.portal_accounts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid unique references auth.users (id) on delete set null,
+  email text not null unique,
+  full_name text not null default '',
+  role text not null check (role in ('senior_pastor', 'department_leader')),
+  department text,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint portal_accounts_role_department_check check (
+    (role = 'senior_pastor' and department is null)
+    or (role = 'department_leader' and department is not null and char_length(trim(department)) > 0)
+  )
+);
+
+create index if not exists idx_portal_accounts_user_id on public.portal_accounts using btree (user_id);
+create index if not exists idx_portal_accounts_email_lower on public.portal_accounts using btree (lower(email));
+create index if not exists idx_portal_accounts_dept on public.portal_accounts using btree (department);
+
+drop trigger if exists set_portal_accounts_updated_at on public.portal_accounts;
+create trigger set_portal_accounts_updated_at
+  before update on public.portal_accounts
+  for each row execute function public.handle_updated_at();
+
+create or replace function public.current_portal_role()
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select pa.role
+  from public.portal_accounts pa
+  where pa.user_id = auth.uid()
+    and pa.is_active = true
+  limit 1;
+$$;
+
+create or replace function public.current_portal_department()
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select pa.department
+  from public.portal_accounts pa
+  where pa.user_id = auth.uid()
+    and pa.is_active = true
+  limit 1;
+$$;
+
+create or replace function public.is_senior_pastor()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.portal_accounts pa
+    where pa.user_id = auth.uid()
+      and pa.role = 'senior_pastor'
+      and pa.is_active = true
+  );
+$$;
+
+create or replace function public.portal_has_senior_pastor()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.portal_accounts pa
+    where pa.role = 'senior_pastor'
+      and pa.is_active = true
+  );
+$$;
+
+create or replace function public.link_my_portal_account()
+returns public.portal_accounts
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_email text := lower(coalesce(auth.jwt() ->> 'email', ''));
+  v_account public.portal_accounts;
+begin
+  if v_uid is null or v_email = '' then
+    return null;
+  end if;
+
+  select * into v_account
+  from public.portal_accounts
+  where user_id = v_uid
+  limit 1;
+
+  if found then
+    return v_account;
+  end if;
+
+  update public.portal_accounts
+  set user_id = v_uid
+  where lower(email) = v_email
+    and user_id is null
+  returning * into v_account;
+
+  return v_account;
+end;
+$$;
+
+create or replace function public.claim_initial_senior_pastor(p_full_name text default 'ዋና መጋቢ')
+returns public.portal_accounts
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_email text := lower(coalesce(auth.jwt() ->> 'email', ''));
+  v_account public.portal_accounts;
+begin
+  if v_uid is null or v_email = '' then
+    raise exception 'Authentication required';
+  end if;
+
+  lock table public.portal_accounts in share row exclusive mode;
+
+  if exists (select 1 from public.portal_accounts where role = 'senior_pastor') then
+    raise exception 'የዋና መጋቢ መለያ ቀድሞውኑ ተመዝግቧል (Senior Pastor already configured)';
+  end if;
+
+  insert into public.portal_accounts (user_id, email, full_name, role, department, is_active)
+  values (
+    v_uid,
+    v_email,
+    coalesce(nullif(trim(p_full_name), ''), 'ዋና መጋቢ'),
+    'senior_pastor',
+    null,
+    true
+  )
+  on conflict (email) do update
+    set user_id = v_uid,
+        role = 'senior_pastor',
+        department = null,
+        is_active = true,
+        full_name = coalesce(nullif(trim(p_full_name), ''), public.portal_accounts.full_name)
+  returning * into v_account;
+
+  return v_account;
+end;
+$$;
+
+grant execute on function public.portal_has_senior_pastor() to authenticated;
+grant execute on function public.link_my_portal_account() to authenticated;
+grant execute on function public.claim_initial_senior_pastor(text) to authenticated;
+
+alter table public.portal_accounts enable row level security;
+
+drop policy if exists "Users can view own portal account or senior pastor views all" on public.portal_accounts;
+create policy "Users can view own portal account or senior pastor views all"
+  on public.portal_accounts for select to authenticated
+  using (
+    user_id = auth.uid()
+    or lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    or public.is_senior_pastor()
+  );
+drop policy if exists "Senior pastor can insert portal accounts" on public.portal_accounts;
+create policy "Senior pastor can insert portal accounts"
+  on public.portal_accounts for insert to authenticated
+  with check (public.is_senior_pastor());
+drop policy if exists "Senior pastor can update portal accounts" on public.portal_accounts;
+create policy "Senior pastor can update portal accounts"
+  on public.portal_accounts for update to authenticated
+  using (public.is_senior_pastor())
+  with check (public.is_senior_pastor());
+drop policy if exists "Senior pastor can delete portal accounts" on public.portal_accounts;
+create policy "Senior pastor can delete portal accounts"
+  on public.portal_accounts for delete to authenticated
+  using (public.is_senior_pastor());
 
 -- 1. የምዕመናን ሠንጠረዥ (members)
 create table if not exists public.members (
@@ -45,17 +234,41 @@ create trigger set_members_updated_at
 alter table public.members enable row level security;
 
 drop policy if exists "Authenticated users can view members" on public.members;
-create policy "Authenticated users can view members"
-  on public.members for select to authenticated using (auth.uid() is not null);
+drop policy if exists "Portal scoped view members" on public.members;
+create policy "Portal scoped view members"
+  on public.members for select to authenticated
+  using (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  );
 drop policy if exists "Authenticated users can insert members" on public.members;
-create policy "Authenticated users can insert members"
-  on public.members for insert to authenticated with check (auth.uid() is not null);
+drop policy if exists "Portal scoped insert members" on public.members;
+create policy "Portal scoped insert members"
+  on public.members for insert to authenticated
+  with check (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  );
 drop policy if exists "Authenticated users can update members" on public.members;
-create policy "Authenticated users can update members"
-  on public.members for update to authenticated using (auth.uid() is not null) with check (auth.uid() is not null);
+drop policy if exists "Portal scoped update members" on public.members;
+create policy "Portal scoped update members"
+  on public.members for update to authenticated
+  using (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  )
+  with check (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  );
 drop policy if exists "Authenticated users can delete members" on public.members;
-create policy "Authenticated users can delete members"
-  on public.members for delete to authenticated using (auth.uid() is not null);
+drop policy if exists "Portal scoped delete members" on public.members;
+create policy "Portal scoped delete members"
+  on public.members for delete to authenticated
+  using (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  );
 
 -- 2. የአገልግሎት ክፍል አባላት እና ተጠሪዎች (department_roster)
 create table if not exists public.department_roster (
@@ -83,17 +296,41 @@ create trigger set_department_roster_updated_at
 alter table public.department_roster enable row level security;
 
 drop policy if exists "Authenticated users can view department_roster" on public.department_roster;
-create policy "Authenticated users can view department_roster"
-  on public.department_roster for select to authenticated using (auth.uid() is not null);
+drop policy if exists "Portal scoped view department_roster" on public.department_roster;
+create policy "Portal scoped view department_roster"
+  on public.department_roster for select to authenticated
+  using (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  );
 drop policy if exists "Authenticated users can insert department_roster" on public.department_roster;
-create policy "Authenticated users can insert department_roster"
-  on public.department_roster for insert to authenticated with check (auth.uid() is not null);
+drop policy if exists "Portal scoped insert department_roster" on public.department_roster;
+create policy "Portal scoped insert department_roster"
+  on public.department_roster for insert to authenticated
+  with check (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  );
 drop policy if exists "Authenticated users can update department_roster" on public.department_roster;
-create policy "Authenticated users can update department_roster"
-  on public.department_roster for update to authenticated using (auth.uid() is not null) with check (auth.uid() is not null);
+drop policy if exists "Portal scoped update department_roster" on public.department_roster;
+create policy "Portal scoped update department_roster"
+  on public.department_roster for update to authenticated
+  using (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  )
+  with check (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  );
 drop policy if exists "Authenticated users can delete department_roster" on public.department_roster;
-create policy "Authenticated users can delete department_roster"
-  on public.department_roster for delete to authenticated using (auth.uid() is not null);
+drop policy if exists "Portal scoped delete department_roster" on public.department_roster;
+create policy "Portal scoped delete department_roster"
+  on public.department_roster for delete to authenticated
+  using (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  );
 
 -- 3. የአገልግሎት ክፍል ሪፖርት መቀበያ (department_reports)
 create table if not exists public.department_reports (
@@ -142,19 +379,43 @@ create trigger set_department_reports_updated_at
 alter table public.department_reports enable row level security;
 
 drop policy if exists "Authenticated users can view department_reports" on public.department_reports;
-create policy "Authenticated users can view department_reports"
-  on public.department_reports for select to authenticated using (auth.uid() is not null);
+drop policy if exists "Portal scoped view department_reports" on public.department_reports;
+create policy "Portal scoped view department_reports"
+  on public.department_reports for select to authenticated
+  using (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  );
 drop policy if exists "Authenticated users can insert department_reports" on public.department_reports;
-create policy "Authenticated users can insert department_reports"
-  on public.department_reports for insert to authenticated with check (auth.uid() is not null);
+drop policy if exists "Portal scoped insert department_reports" on public.department_reports;
+create policy "Portal scoped insert department_reports"
+  on public.department_reports for insert to authenticated
+  with check (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  );
 drop policy if exists "Authenticated users can update department_reports" on public.department_reports;
-create policy "Authenticated users can update department_reports"
-  on public.department_reports for update to authenticated using (auth.uid() is not null) with check (auth.uid() is not null);
+drop policy if exists "Portal scoped update department_reports" on public.department_reports;
+create policy "Portal scoped update department_reports"
+  on public.department_reports for update to authenticated
+  using (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  )
+  with check (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  );
 drop policy if exists "Authenticated users can delete department_reports" on public.department_reports;
-create policy "Authenticated users can delete department_reports"
-  on public.department_reports for delete to authenticated using (auth.uid() is not null);
+drop policy if exists "Portal scoped delete department_reports" on public.department_reports;
+create policy "Portal scoped delete department_reports"
+  on public.department_reports for delete to authenticated
+  using (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  );
 
--- 4. የሙሉ ጊዜ፣ እራስ አገዝ እና ለሙሉ ጊዜ ያመለከቱ አገልጋዮች (ministers)
+-- 4. የሙሉ ጊዜ፣ እራስ አገዝ እና ለሙሉ ጊዜ ያመለከቱ አገልጋዮች (ministers) — ለዋና መጋቢ ብቻ
 create table if not exists public.ministers (
   id uuid primary key default gen_random_uuid(),
   full_name text not null check (char_length(trim(full_name)) > 0),
@@ -186,14 +447,8 @@ create trigger set_ministers_updated_at
 alter table public.ministers enable row level security;
 
 drop policy if exists "Authenticated users can view ministers" on public.ministers;
-create policy "Authenticated users can view ministers"
-  on public.ministers for select to authenticated using (auth.uid() is not null);
-drop policy if exists "Authenticated users can insert ministers" on public.ministers;
-create policy "Authenticated users can insert ministers"
-  on public.ministers for insert to authenticated with check (auth.uid() is not null);
-drop policy if exists "Authenticated users can update ministers" on public.ministers;
-create policy "Authenticated users can update ministers"
-  on public.ministers for update to authenticated using (auth.uid() is not null) with check (auth.uid() is not null);
-drop policy if exists "Authenticated users can delete ministers" on public.ministers;
-create policy "Authenticated users can delete ministers"
-  on public.ministers for delete to authenticated using (auth.uid() is not null);`;
+drop policy if exists "Senior pastor manages ministers" on public.ministers;
+create policy "Senior pastor manages ministers"
+  on public.ministers for all to authenticated
+  using (public.is_senior_pastor())
+  with check (public.is_senior_pastor());`;

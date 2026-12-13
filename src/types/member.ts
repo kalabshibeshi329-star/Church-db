@@ -12,80 +12,124 @@ export const AGE_GROUP_OPTIONS: { value: string; label: string; english: string 
   { value: 'አዛውንት (60+)', label: 'አዛውንት (60+)', english: 'Seniors (60+)' },
 ];
 
-export const MINISTRY_DEPARTMENTS: { value: string; label: string; english: string; description: string }[] = [
+export interface MinistryDepartmentMeta {
+  value: string;
+  label: string;
+  english: string;
+  description: string;
+  portalEmail: string;
+}
+
+export const MINISTRY_DEPARTMENTS: MinistryDepartmentMeta[] = [
   {
     value: 'የሰንበት ትምህርት ቤት',
     label: 'የሰንበት ትምህርት ቤት',
     english: 'Sunday School',
     description: 'የእሁድ መጽሐፍ ቅዱስ ትምህርት እና የክፍል ደረጃ ትምህርቶች',
+    portalEmail: 'sunday-school@rehobot.church',
   },
   {
     value: 'መዘምራን',
     label: 'መዘምራን እና አምልኮ',
     english: 'Choir & Worship',
     description: 'የዝማሬ ልምምድ፣ የአምልኮ መሪነት እና መንፈሳዊ ዝግጅቶች',
+    portalEmail: 'choir@rehobot.church',
   },
   {
     value: 'ወጣቶች',
     label: 'የወጣቶች አገልግሎት',
     english: 'Youth Ministry',
     description: 'የወጣቶች ህብረት፣ ስልጠና እና የስብከት ፕሮግራሞች',
+    portalEmail: 'youth@rehobot.church',
   },
   {
     value: 'የጸሎት እና አገልግሎት ክፍል',
     label: 'የጸሎት እና ምልጃ ክፍል',
     english: 'Prayer & Intercession',
     description: 'የማለዳ፣ የጾም እና የቤተክርስትያን የምልጃ ጸሎት',
+    portalEmail: 'prayer@rehobot.church',
   },
   {
     value: 'የስብከተ ወንጌል ክፍል',
     label: 'የስብከተ ወንጌል እና ተልዕኮ ክፍል',
     english: 'Evangelism & Missions',
     description: 'የወንጌል ስርጭት፣ አዲስ አማኞች ክትትል እና ተልዕኮ',
+    portalEmail: 'evangelism@rehobot.church',
   },
   {
     value: 'የህጻናት አገልግሎት ክፍል',
     label: 'የህጻናት አገልግሎት ክፍል',
     english: "Children's Ministry",
     description: 'የህጻናት የመጽሐፍ ቅዱስ ትምህርት እና ክብካቤ',
+    portalEmail: 'children@rehobot.church',
   },
   {
     value: 'የሴቶች አገልግሎት ክፍል',
     label: 'የሴቶች / የእናቶች አገልግሎት',
     english: "Women's Ministry",
     description: 'የእህቶችና እናቶች ህብረት፣ ጸሎት እና መረዳዳት',
+    portalEmail: 'women@rehobot.church',
   },
   {
     value: 'የቤተሰብ እና ምክር ክፍል',
     label: 'የቤተሰብ እና ትዳር ምክር ክፍል',
     english: 'Family & Counseling',
     description: 'የጋብቻ ዝግጅት፣ የቤተሰብ ምክር እና እርቅ አገልግሎት',
+    portalEmail: 'family@rehobot.church',
   },
   {
     value: 'ልማት እና በጎ አድራጎት',
     label: 'ልማት፣ ዲያቆናት እና በጎ አድራጎት',
     english: 'Charity & Deacons',
     description: 'የችግረኞች ድጋፍ፣ ጉብኝት እና የቤተክርስትያን ልማት',
+    portalEmail: 'charity@rehobot.church',
   },
   {
     value: 'መስተንግዶ እና ሥነ-ሥርዓት ክፍል',
     label: 'መስተንግዶ እና ሥነ-ሥርዓት ክፍል',
     english: 'Ushering & Hospitality',
     description: 'የእንግዳ አቀባበል፣ የመድረክ እና የጉባኤ ሥነ-ሥርዓት',
+    portalEmail: 'ushering@rehobot.church',
   },
   {
     value: 'ሚዲያ እና ቴክኒክ ክፍል',
     label: 'ሚዲያ፣ ድምጽ እና ቴክኒክ ክፍል',
     english: 'Media & Technical',
     description: 'የድምጽ መሣሪያዎች፣ ቀረጻ እና የዲጂታል ሚዲያ ስርጭት',
+    portalEmail: 'media@rehobot.church',
   },
   {
     value: 'ሌላ / ምዕመን',
     label: 'ሌላ / አጠቃላይ አገልግሎት',
     english: 'General Congregation',
     description: 'ሌሎች ጊዜያዊ እና አጠቃላይ የቤተክርስትያን ስራዎች',
+    portalEmail: 'general@rehobot.church',
   },
 ];
+
+// =============================================================================
+// የፖርታል መግቢያ እና ሚናዎች (Portal Accounts & RBAC)
+// =============================================================================
+export type PortalRole = 'senior_pastor' | 'department_leader';
+
+export interface PortalAccount {
+  id: string;
+  user_id: string | null;
+  email: string;
+  full_name: string;
+  role: PortalRole;
+  department: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface PortalAccountInput {
+  email: string;
+  full_name: string;
+  role: PortalRole;
+  department: string | null;
+  is_active: boolean;
+}
 
 export interface ChurchMember {
   id: string;

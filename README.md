@@ -1,4 +1,4 @@
-# ሩሆቦት ሙሉ ወንጌል — የምዕመናን እና የአገልግሎት ዳታቤዝ (Ruhobot Mulu Wengel Church Database)
+# ርሆቦት ሙሉ ወንጌል — የምዕመናን እና የአገልግሎት ዳታቤዝ (Rehobot Mulu Wengel Church Database)
 
 በስልክም በኮምፒውተርም በቀላሉ የሚሰራ፣ ከSupabase `members` ሠንጠረዥ ጋር የተገናኘ የምዕመናን እና የአገልግሎት ክፍሎች ዳታቤዝ ዌብ አፕ (React + Vite + Tailwind CSS + Supabase)።
 

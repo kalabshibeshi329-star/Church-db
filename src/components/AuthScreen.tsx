@@ -1,6 +1,7 @@
-import { AlertCircle, Database, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { AlertCircle, Building2, Database, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { MINISTRY_DEPARTMENTS } from '../types/member';
 
 interface AuthScreenProps {
   onOpenSetupGuide: () => void;
@@ -9,12 +10,16 @@ interface AuthScreenProps {
 
 export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps) {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [loginMethod, setLoginMethod] = useState<'email' | 'department'>('email');
+  const [selectedDepartment, setSelectedDepartment] = useState(MINISTRY_DEPARTMENTS[0].value);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const selectedDeptMeta = MINISTRY_DEPARTMENTS.find((d) => d.value === selectedDepartment);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -28,8 +33,12 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
       return;
     }
 
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail || password.length < 6) {
+    const effectiveEmail =
+      mode === 'login' && loginMethod === 'department'
+        ? selectedDeptMeta?.portalEmail ?? ''
+        : email.trim();
+
+    if (!effectiveEmail || password.length < 6) {
       setErrorMessage('ትክክለኛ Email እና ቢያንስ 6 ፊደላት ያለው Password ያስገቡ።');
       return;
     }
@@ -38,12 +47,16 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
     try {
       if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({
-          email: trimmedEmail,
+          email: effectiveEmail,
           password,
         });
         if (error) {
           if (error.message === 'Invalid login credentials') {
-            setErrorMessage('የገባው Email ወይም Password ትክክል አይደለም።');
+            setErrorMessage(
+              loginMethod === 'department'
+                ? `ለ${selectedDeptMeta?.label ?? 'ክፍሉ'} (${effectiveEmail}) የገባው የይለፍ ቃል ትክክል አይደለም ወይም መለያው ገና በዋና መጋቢው አልተፈጠረም።`
+                : 'የገባው Email ወይም Password ትክክል አይደለም።'
+            );
           } else if (error.message.toLowerCase().includes('email not confirmed')) {
             setErrorMessage(
               'ኢሜይልዎ ገና አልተረጋገጠም። እባክዎ የኢሜይል መልዕክትዎን ያረጋግጡ ወይም በSupabase Authentication → Users ውስጥ ተጠቃሚውን ያጽድቁ።'
@@ -54,7 +67,7 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
         }
       } else {
         const { data, error } = await supabase.auth.signUp({
-          email: trimmedEmail,
+          email: effectiveEmail,
           password,
         });
         if (error) {
@@ -90,10 +103,10 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
             </svg>
           </div>
           <h1 className="text-balance text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            ሩሆቦት ሙሉ ወንጌል — የምዕመናን እና የአገልግሎት ዳታቤዝ
+            ርሆቦት ሙሉ ወንጌል — የምዕመናን እና የአገልግሎት ዳታቤዝ
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Ruhobot Mulu Wengel Church Database
+            Rehobot Mulu Wengel Church Database
           </p>
         </div>
 
@@ -134,7 +147,8 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
             </div>
           )}
 
-          <div className="mb-6 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+          {/* Sign In / Register Switcher */}
+          <div className="mb-5 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
             <button
               type="button"
               onClick={() => {
@@ -167,28 +181,102 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label htmlFor="auth-email" className="mb-1.5 block text-sm font-medium text-slate-700">
-                ኢሜይል (Email)
-              </label>
-              <div className="relative">
-                <Mail
-                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  id="auth-email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@church.org"
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
-                />
+          {/* Login Method Selector (Email vs Department Portal) */}
+          {mode === 'login' && (
+            <div className="mb-5 space-y-1.5">
+              <span className="block text-xs font-medium text-slate-500">
+                የመግቢያ አይነት ይምረጡ (Login Role)
+              </span>
+              <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginMethod('email');
+                    setErrorMessage(null);
+                  }}
+                  className={`min-h-[36px] truncate rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
+                    loginMethod === 'email'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  ዋና መጋቢ / በኢሜይል
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginMethod('department');
+                    setErrorMessage(null);
+                  }}
+                  className={`min-h-[36px] truncate rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
+                    loginMethod === 'department'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  የክፍል ፖርታል (Dept)
+                </button>
               </div>
             </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === 'login' && loginMethod === 'department' ? (
+              <div>
+                <label
+                  htmlFor="auth-department"
+                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                >
+                  የአገልግሎት ክፍል ይምረጡ (Department Portal)
+                </label>
+                <div className="relative">
+                  <Building2
+                    className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <select
+                    id="auth-department"
+                    value={selectedDepartment}
+                    onChange={(e) => setSelectedDepartment(e.target.value)}
+                    className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white py-2.5 pr-3 pl-9 text-sm text-slate-900 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+                  >
+                    {MINISTRY_DEPARTMENTS.map((dept) => (
+                      <option key={dept.value} value={dept.value}>
+                        {dept.label} ({dept.english})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {selectedDeptMeta && (
+                  <p className="mt-1.5 text-[11px] text-slate-500">
+                    የክፍሉ ፖርታል ኢሜይል፦{' '}
+                    <code className="font-mono text-slate-700">{selectedDeptMeta.portalEmail}</code>
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div>
+                <label htmlFor="auth-email" className="mb-1.5 block text-sm font-medium text-slate-700">
+                  ኢሜይል (Email)
+                </label>
+                <div className="relative">
+                  <Mail
+                    className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="auth-email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="pastor@rehobot.church"
+                    className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
 
             <div>
               <label
@@ -224,6 +312,13 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
               </div>
             </div>
 
+            {mode === 'signup' && (
+              <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">
+                አዲስ መለያ ሲፈጥሩ በመጀመሪያ የሚገባው ሰው ዋና መጋቢ ሆኖ ስርዓቱን ይረከባል፤ ሌሎች የክፍል ተጠሪዎች ደግሞ ዋና መጋቢው
+                በሰጣቸው ኢሜይል ሲመዘገቡ የየክፍላቸውን ፖርታል ያገኛሉ።
+              </p>
+            )}
+
             {errorMessage && (
               <div
                 role="alert"
@@ -250,14 +345,16 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
               {loading
                 ? 'በመጠበቅ ላይ... (Please wait)'
                 : mode === 'login'
-                  ? 'ወደ ዳታቤዝ ይግቡ (Sign In)'
+                  ? loginMethod === 'department'
+                    ? 'ወደ ክፍሉ ፖርታል ይግቡ'
+                    : 'ወደ ዳታቤዝ ይግቡ (Sign In)'
                   : 'መለያ ይፍጠሩ (Create Account)'}
             </button>
           </form>
         </div>
 
         <div className="mt-5 flex items-center justify-between px-1 text-xs text-slate-500">
-          <span>የምዕመናን መረጃ ደህንነት የተጠበቀ ነው</span>
+          <span>የርሆቦት ሙሉ ወንጌል ቤተክርስትያን</span>
           <button
             type="button"
             onClick={onOpenSetupGuide}

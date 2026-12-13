@@ -4,14 +4,17 @@ import {
   Briefcase,
   ClipboardList,
   Database,
+  KeyRound,
   LogOut,
   Menu,
   Plus,
+  RefreshCw,
+  ShieldCheck,
   UserCheck,
   Users,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AuthScreen } from './components/AuthScreen';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { DepartmentReportsSection } from './components/DepartmentReportsSection';
@@ -21,27 +24,52 @@ import { MemberDirectory } from './components/MemberDirectory';
 import { MemberFormModal } from './components/MemberFormModal';
 import { MinistersSection } from './components/MinistersSection';
 import { MinistryReports } from './components/MinistryReports';
+import { PortalAccessSection } from './components/PortalAccessSection';
 import { SetupGuideModal } from './components/SetupGuideModal';
-import { isSupabaseConfigured, supabase } from './lib/supabase';
-import type {
-  ChurchMember,
-  ChurchMemberInput,
-  DepartmentReport,
-  DepartmentReportInput,
-  DepartmentRosterEntry,
-  DepartmentRosterInput,
-  MinisterInput,
-  MinisterRecord,
+import { createEphemeralAuthClient, isSupabaseConfigured, supabase } from './lib/supabase';
+import {
+  type ChurchMember,
+  type ChurchMemberInput,
+  type DepartmentReport,
+  type DepartmentReportInput,
+  type DepartmentRosterEntry,
+  type DepartmentRosterInput,
+  type MinisterInput,
+  type MinisterRecord,
+  MINISTRY_DEPARTMENTS,
+  type PortalAccount,
+  type PortalAccountInput,
 } from './types/member';
 
-type ActiveTab = 'directory' | 'deptRoster' | 'deptReports' | 'ministers' | 'reports';
+type ActiveTab =
+  | 'directory'
+  | 'deptRoster'
+  | 'deptReports'
+  | 'ministers'
+  | 'reports'
+  | 'portalAccess';
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authChecking, setAuthChecking] = useState<boolean>(isSupabaseConfigured);
   const [previewMode, setPreviewMode] = useState<boolean>(!isSupabaseConfigured);
+  const [previewPersona, setPreviewPersona] = useState<string>('senior_pastor');
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('directory');
+  // Portal account & RBAC state
+  const [portalAccount, setPortalAccount] = useState<PortalAccount | null>(null);
+  const [portalChecking, setPortalChecking] = useState<boolean>(false);
+  const [portalSchemaMissing, setPortalSchemaMissing] = useState<boolean>(false);
+  const [portalLookupError, setPortalLookupError] = useState<string | null>(null);
+  const [hasSeniorPastor, setHasSeniorPastor] = useState<boolean>(true);
+  const [claimName, setClaimName] = useState<string>('ዋና መጋቢ');
+  const [claimingPastor, setClaimingPastor] = useState<boolean>(false);
+
+  // Senior Pastor managed portal accounts
+  const [portalAccounts, setPortalAccounts] = useState<PortalAccount[]>([]);
+  const [loadingPortalAccounts, setLoadingPortalAccounts] = useState(false);
+  const [portalAccountsError, setPortalAccountsError] = useState<string | null>(null);
+
+  const [activeTab, setActiveTab] = useState<ActiveTab>('deptReports');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [setupGuideOpen, setSetupGuideOpen] = useState(false);
 
@@ -84,6 +112,33 @@ export default function App() {
     }, 3500);
   }, []);
 
+  const isActivePreview = !isSupabaseConfigured && previewMode && !session;
+
+  // Derived role & locked department (works identically in live Supabase and Preview Mode)
+  const isSeniorPastor = isActivePreview
+    ? previewPersona === 'senior_pastor'
+    : portalAccount?.role === 'senior_pastor' && portalAccount.is_active;
+
+  const lockedDepartment: string | null = isActivePreview
+    ? previewPersona === 'senior_pastor'
+      ? null
+      : previewPersona
+    : portalAccount?.role === 'department_leader'
+      ? portalAccount.department
+      : null;
+
+  const lockedDepartmentLabel = useMemo(() => {
+    if (!lockedDepartment) return null;
+    return MINISTRY_DEPARTMENTS.find((d) => d.value === lockedDepartment)?.label ?? lockedDepartment;
+  }, [lockedDepartment]);
+
+  // Keep activeTab within allowed tabs for department leaders
+  useEffect(() => {
+    if (!isSeniorPastor && (activeTab === 'ministers' || activeTab === 'reports' || activeTab === 'portalAccess')) {
+      setActiveTab('deptReports');
+    }
+  }, [isSeniorPastor, activeTab]);
+
   useEffect(() => {
     if (!supabase || !isSupabaseConfigured) {
       setAuthChecking(false);
@@ -110,8 +165,82 @@ export default function App() {
     };
   }, []);
 
-  const fetchMembers = useCallback(async () => {
+  const resolvePortalAccess = useCallback(async () => {
+    if (!supabase || !session) {
+      setPortalAccount(null);
+      return;
+    }
+
+    setPortalChecking(true);
+    setPortalLookupError(null);
+    setPortalSchemaMissing(false);
+
+    try {
+      const { data: linkedData, error: linkErr } = await supabase.rpc('link_my_portal_account');
+      if (linkErr) {
+        if (linkErr.code === '42883' || linkErr.code === '42P01' || linkErr.message.includes('portal_accounts')) {
+          setPortalSchemaMissing(true);
+          setPortalAccount(null);
+          return;
+        }
+        setPortalLookupError(`የፖርታል ፈቃድን ማረጋገጥ አልተቻለም፦ ${linkErr.message}`);
+        return;
+      }
+
+      if (linkedData) {
+        const account = linkedData as PortalAccount;
+        setPortalAccount(account);
+        if (account.role === 'department_leader') {
+          setActiveTab('deptReports');
+        }
+        return;
+      }
+
+      // No linked account yet — check if any senior pastor exists
+      const { data: hasSenior } = await supabase.rpc('portal_has_senior_pastor');
+      setHasSeniorPastor(Boolean(hasSenior));
+      setPortalAccount(null);
+    } catch {
+      setPortalLookupError('ከSupabase ዳታቤዝ ጋር መገናኘት አልተቻለም።');
+    } finally {
+      setPortalChecking(false);
+    }
+  }, [session]);
+
+  useEffect(() => {
+    if (session) {
+      resolvePortalAccess();
+    } else {
+      setPortalAccount(null);
+      setPortalSchemaMissing(false);
+      setPortalLookupError(null);
+    }
+  }, [session, resolvePortalAccess]);
+
+  const handleClaimSeniorPastor = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!supabase || !session) return;
+    setClaimingPastor(true);
+    setPortalLookupError(null);
+    try {
+      const { data, error } = await supabase.rpc('claim_initial_senior_pastor', {
+        p_full_name: claimName.trim() || 'ዋና መጋቢ',
+      });
+      if (error) {
+        setPortalLookupError(error.message);
+        return;
+      }
+      setPortalAccount(data as PortalAccount);
+      showToast('የዋና መጋቢ (Senior Pastor) ፖርታል በተሳካ ሁኔታ ተረክበዋል!');
+    } catch {
+      setPortalLookupError('የዋና መጋቢ ፈቃድን ማግኘት አልተቻለም።');
+    } finally {
+      setClaimingPastor(false);
+    }
+  };
+
+  const fetchMembers = useCallback(async () => {
+    if (!supabase || !session || !portalAccount?.is_active) return;
     setLoadingMembers(true);
     setMembersError(null);
     try {
@@ -142,10 +271,10 @@ export default function App() {
     } finally {
       setLoadingMembers(false);
     }
-  }, [session]);
+  }, [session, portalAccount]);
 
   const fetchRoster = useCallback(async () => {
-    if (!supabase || !session) return;
+    if (!supabase || !session || !portalAccount?.is_active) return;
     setLoadingRoster(true);
     setRosterError(null);
     try {
@@ -171,10 +300,10 @@ export default function App() {
     } finally {
       setLoadingRoster(false);
     }
-  }, [session]);
+  }, [session, portalAccount]);
 
   const fetchDeptReports = useCallback(async () => {
-    if (!supabase || !session) return;
+    if (!supabase || !session || !portalAccount?.is_active) return;
     setLoadingDeptReports(true);
     setDeptReportsError(null);
     try {
@@ -205,10 +334,12 @@ export default function App() {
     } finally {
       setLoadingDeptReports(false);
     }
-  }, [session]);
+  }, [session, portalAccount]);
 
   const fetchMinisters = useCallback(async () => {
-    if (!supabase || !session) return;
+    if (!supabase || !session || portalAccount?.role !== 'senior_pastor' || !portalAccount.is_active) {
+      return;
+    }
     setLoadingMinisters(true);
     setMinistersError(null);
     try {
@@ -233,37 +364,96 @@ export default function App() {
     } finally {
       setLoadingMinisters(false);
     }
-  }, [session]);
+  }, [session, portalAccount]);
+
+  const fetchPortalAccounts = useCallback(async () => {
+    if (!supabase || !session || portalAccount?.role !== 'senior_pastor' || !portalAccount.is_active) {
+      return;
+    }
+    setLoadingPortalAccounts(true);
+    setPortalAccountsError(null);
+    try {
+      const { data, error } = await supabase
+        .from('portal_accounts')
+        .select('id, user_id, email, full_name, role, department, is_active, created_at')
+        .order('role', { ascending: false })
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        setPortalAccountsError(`የፖርታል መግቢያዎችን ማምጣት አልተቻለም፦ ${error.message}`);
+        return;
+      }
+      setPortalAccounts((data as PortalAccount[]) ?? []);
+    } catch {
+      setPortalAccountsError('ከSupabase ዳታቤዝ ጋር መገናኘት አልተቻለም።');
+    } finally {
+      setLoadingPortalAccounts(false);
+    }
+  }, [session, portalAccount]);
 
   useEffect(() => {
-    if (session) {
+    if (session && portalAccount?.is_active) {
       fetchMembers();
       fetchRoster();
       fetchDeptReports();
-      fetchMinisters();
+      if (portalAccount.role === 'senior_pastor') {
+        fetchMinisters();
+        fetchPortalAccounts();
+      } else {
+        setMinisters([]);
+        setPortalAccounts([]);
+      }
     } else if (!previewMode) {
       setMembers([]);
       setRoster([]);
       setDeptReports([]);
       setMinisters([]);
+      setPortalAccounts([]);
     }
-  }, [session, previewMode, fetchMembers, fetchRoster, fetchDeptReports, fetchMinisters]);
+  }, [
+    session,
+    portalAccount,
+    previewMode,
+    fetchMembers,
+    fetchRoster,
+    fetchDeptReports,
+    fetchMinisters,
+    fetchPortalAccounts,
+  ]);
 
-  const isActivePreview = !isSupabaseConfigured && previewMode && !session;
+  // Scoped views in Preview Mode (in live Supabase mode, Postgres RLS enforces the exact same scope)
+  const visibleMembers = useMemo(
+    () => (lockedDepartment ? members.filter((m) => m.department === lockedDepartment) : members),
+    [members, lockedDepartment]
+  );
+  const visibleRoster = useMemo(
+    () => (lockedDepartment ? roster.filter((r) => r.department === lockedDepartment) : roster),
+    [roster, lockedDepartment]
+  );
+  const visibleDeptReports = useMemo(
+    () =>
+      lockedDepartment ? deptReports.filter((r) => r.department === lockedDepartment) : deptReports,
+    [deptReports, lockedDepartment]
+  );
 
   // CRUD: Members
   const handleSaveMember = async (input: ChurchMemberInput, existingId?: string) => {
+    const scopedInput: ChurchMemberInput = {
+      ...input,
+      department: lockedDepartment ?? input.department,
+    };
+
     if (isActivePreview) {
       if (existingId) {
         setMembers((prev) =>
           prev.map((m) =>
-            m.id === existingId ? { ...m, ...input, updated_at: new Date().toISOString() } : m
+            m.id === existingId ? { ...m, ...scopedInput, updated_at: new Date().toISOString() } : m
           )
         );
         showToast('የምዕመኑ መረጃ በቅድመ-እይታ ሁነታ ተስተካክሏል።');
       } else {
         setMembers((prev) => [
-          { id: crypto.randomUUID(), ...input, created_at: new Date().toISOString() },
+          { id: crypto.randomUUID(), ...scopedInput, created_at: new Date().toISOString() },
           ...prev,
         ]);
         showToast('አዲስ ምዕመን በቅድመ-እይታ ሁነታ ታክሏል።');
@@ -276,7 +466,7 @@ export default function App() {
     if (existingId) {
       const { data, error } = await supabase
         .from('members')
-        .update(input)
+        .update(scopedInput)
         .eq('id', existingId)
         .select(
           'id, full_name, phone, address, gender, age_group, department, salvation_date, water_baptism_date, notes, created_at'
@@ -289,7 +479,7 @@ export default function App() {
     } else {
       const { data, error } = await supabase
         .from('members')
-        .insert(input)
+        .insert(scopedInput)
         .select(
           'id, full_name, phone, address, gender, age_group, department, salvation_date, water_baptism_date, notes, created_at'
         )
@@ -320,6 +510,7 @@ export default function App() {
   const handleSaveRoster = async (input: DepartmentRosterInput, existingId?: string) => {
     const payload = {
       ...input,
+      department: lockedDepartment ?? input.department,
       joined_date: input.joined_date ? input.joined_date : null,
     };
 
@@ -386,15 +577,20 @@ export default function App() {
 
   // CRUD: Department Reports
   const handleSaveDeptReport = async (input: DepartmentReportInput, existingId?: string) => {
+    const scopedInput: DepartmentReportInput = {
+      ...input,
+      department: lockedDepartment ?? input.department,
+    };
+
     if (isActivePreview) {
       if (existingId) {
         setDeptReports((prev) =>
-          prev.map((r) => (r.id === existingId ? { ...r, ...input } : r))
+          prev.map((r) => (r.id === existingId ? { ...r, ...scopedInput } : r))
         );
         showToast('ሪፖርቱ ተስተካክሏል።');
       } else {
         setDeptReports((prev) => [
-          { id: crypto.randomUUID(), ...input, created_at: new Date().toISOString() },
+          { id: crypto.randomUUID(), ...scopedInput, created_at: new Date().toISOString() },
           ...prev,
         ]);
         showToast('አዲስ የአገልግሎት ክፍል ሪፖርት ቀርቧል።');
@@ -407,7 +603,7 @@ export default function App() {
     if (existingId) {
       const { data, error } = await supabase
         .from('department_reports')
-        .update(input)
+        .update(scopedInput)
         .eq('id', existingId)
         .select(
           'id, department, report_frequency, report_period, report_date, submitted_by, submitter_phone, participants_count, programs_held_count, new_souls_or_members_count, performance_score, planned_activities, activities_summary, pending_activities, budget_and_resources_note, challenges_and_requests, next_period_plan, leadership_feedback, status, created_at'
@@ -420,7 +616,7 @@ export default function App() {
     } else {
       const { data, error } = await supabase
         .from('department_reports')
-        .insert(input)
+        .insert(scopedInput)
         .select(
           'id, department, report_frequency, report_period, report_date, submitted_by, submitter_phone, participants_count, programs_held_count, new_souls_or_members_count, performance_score, planned_activities, activities_summary, pending_activities, budget_and_resources_note, challenges_and_requests, next_period_plan, leadership_feedback, status, created_at'
         )
@@ -447,7 +643,7 @@ export default function App() {
     showToast('ሪፖርቱ ተሰርዟል።');
   };
 
-  // CRUD: Ministers & Applicants
+  // CRUD: Ministers & Applicants (Senior Pastor Only)
   const handleSaveMinister = async (input: MinisterInput, existingId?: string) => {
     const payload = {
       ...input,
@@ -517,6 +713,101 @@ export default function App() {
     showToast(`የ${record.full_name} መረጃ ተሰርዟል።`);
   };
 
+  // CRUD: Portal Accounts (Senior Pastor Only)
+  const handleSavePortalAccount = async (
+    input: PortalAccountInput,
+    options: { existingId?: string; initialPassword?: string }
+  ) => {
+    if (isActivePreview) {
+      if (options.existingId) {
+        setPortalAccounts((prev) =>
+          prev.map((a) => (a.id === options.existingId ? { ...a, ...input } : a))
+        );
+        showToast('የፖርታል ፈቃዱ ተስተካክሏል።');
+      } else {
+        setPortalAccounts((prev) => [
+          {
+            id: crypto.randomUUID(),
+            user_id: null,
+            ...input,
+            created_at: new Date().toISOString(),
+          },
+          ...prev,
+        ]);
+        showToast('አዲስ የክፍል ፖርታል መግቢያ በቅድመ-እይታ ተፈጥሯል።');
+      }
+      return;
+    }
+
+    if (!supabase || !session) throw new Error('እባክዎ መጀመሪያ ወደ ስርዓቱ ይግቡ።');
+
+    if (options.existingId) {
+      const { data, error } = await supabase
+        .from('portal_accounts')
+        .update({
+          full_name: input.full_name,
+          role: input.role,
+          department: input.department,
+          is_active: input.is_active,
+        })
+        .eq('id', options.existingId)
+        .select('id, user_id, email, full_name, role, department, is_active, created_at')
+        .single();
+      if (error) throw new Error(error.message);
+      const updated = data as PortalAccount;
+      setPortalAccounts((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+      showToast('የፖርታል ፈቃዱ በተሳካ ሁኔታ ተስተካክሏል።');
+      return;
+    }
+
+    let createdUserId: string | null = null;
+    if (options.initialPassword) {
+      const ephemeralClient = createEphemeralAuthClient();
+      if (ephemeralClient) {
+        const { data: authData, error: signUpErr } = await ephemeralClient.auth.signUp({
+          email: input.email,
+          password: options.initialPassword,
+        });
+        if (signUpErr && !signUpErr.message.toLowerCase().includes('already registered')) {
+          throw new Error(`የAuth መለያ መፍጠር አልተቻለም፦ ${signUpErr.message}`);
+        }
+        createdUserId = authData?.user?.id ?? null;
+      }
+    }
+
+    const { data, error } = await supabase
+      .from('portal_accounts')
+      .insert({
+        user_id: createdUserId,
+        email: input.email,
+        full_name: input.full_name,
+        role: input.role,
+        department: input.department,
+        is_active: input.is_active,
+      })
+      .select('id, user_id, email, full_name, role, department, is_active, created_at')
+      .single();
+    if (error) throw new Error(error.message);
+    setPortalAccounts((prev) => [data as PortalAccount, ...prev]);
+    showToast('የክፍሉ ፖርታል መግቢያ በተሳካ ሁኔታ ተፈጥሯል።');
+  };
+
+  const handleDeletePortalAccount = async (account: PortalAccount) => {
+    if (isActivePreview) {
+      setPortalAccounts((prev) => prev.filter((a) => a.id !== account.id));
+      showToast('የፖርታል ፈቃዱ ተሰርዟል።');
+      return;
+    }
+    if (!supabase) return;
+    const { error } = await supabase.from('portal_accounts').delete().eq('id', account.id);
+    if (error) {
+      setPortalAccountsError(`መሰረዝ አልተቻለም፦ ${error.message}`);
+      return;
+    }
+    setPortalAccounts((prev) => prev.filter((a) => a.id !== account.id));
+    showToast('የፖርታል ፈቃዱ ተሰርዟል።');
+  };
+
   const handleSignOut = async () => {
     if (isActivePreview) {
       setPreviewMode(false);
@@ -540,7 +831,7 @@ export default function App() {
     setActiveTab('directory');
   };
 
-  if (authChecking) {
+  if (authChecking || (session && portalChecking)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
         <div className="text-center text-sm font-medium text-slate-600">
@@ -566,8 +857,159 @@ export default function App() {
     );
   }
 
-  const navItems: { id: ActiveTab; label: string; shortLabel: string; icon: typeof Users }[] = [
-    { id: 'directory', label: 'ምዕመናን (Members)', shortLabel: 'ምዕመናን', icon: Users },
+  // Gate: Authenticated user in live Supabase mode when portal_accounts schema is missing or access isn't assigned yet
+  if (session && !isActivePreview && (portalSchemaMissing || !portalAccount || !portalAccount.is_active)) {
+    return (
+      <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-10 sm:px-6">
+        <div className="mx-auto w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
+          <div className="mb-4 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-rose-900 text-white">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold text-slate-900">
+                ርሆቦት ሙሉ ወንጌል — የፖርታል ፈቃድ ማረጋገጫ
+              </h1>
+              <p className="text-xs text-slate-500">{session.user.email}</p>
+            </div>
+          </div>
+
+          {portalLookupError && (
+            <div
+              role="alert"
+              className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+            >
+              {portalLookupError}
+            </div>
+          )}
+
+          {portalSchemaMissing ? (
+            <div className="space-y-4 text-sm text-slate-700">
+              <p className="leading-relaxed">
+                የየአገልግሎት ክፍሉን ፖርታል እና የዋና መጋቢ ፈቃድ የሚያስተዳድረው የ<code className="font-mono">portal_accounts</code> ሠንጠረዥ
+                በSupabase ውስጥ ገና አልተፈጠረም። እባክዎ የSQL መመሪያውን ከፍተው አዲሱን SQL ኮድ በSupabase SQL Editor ውስጥ ያስኪዱ።
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSetupGuideOpen(true)}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-rose-900 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-950"
+                >
+                  <Database className="h-4 w-4" aria-hidden="true" />
+                  <span>SQL እና Vercel መመሪያ</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={resolvePortalAccess}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  <span>እንደገና አረጋግጥ</span>
+                </button>
+              </div>
+            </div>
+          ) : portalAccount && !portalAccount.is_active ? (
+            <div className="space-y-4 text-sm text-slate-700">
+              <p className="leading-relaxed text-red-800">
+                የዚህ ፖርታል መግቢያ ፈቃድ በዋና መጋቢው ታግዷል። እባክዎ ዋና መጋቢውን ያነጋግሩ።
+              </p>
+            </div>
+          ) : !hasSeniorPastor ? (
+            <form onSubmit={handleClaimSeniorPastor} className="space-y-4">
+              <p className="text-sm leading-relaxed text-slate-700">
+                ስርዓቱ ገና <strong>ዋና መጋቢ (Senior Pastor)</strong> ስላልተመደበለት፣ የመጀመሪያ ተጠቃሚ
+                ሆነው የሁሉንም የአገልግሎት ክፍሎች ፖርታል መቆጣጠሪያ መረከብ ይችላሉ።
+              </p>
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                  የዋና መጋቢ ሙሉ ስም
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={claimName}
+                  onChange={(e) => setClaimName(e.target.value)}
+                  className="min-h-[42px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-rose-900 focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={claimingPastor}
+                className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-rose-900 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-950 disabled:opacity-60"
+              >
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {claimingPastor
+                    ? 'በማረጋገጥ ላይ...'
+                    : 'የዋና መጋቢ ፖርታልን ይረከቡ (Claim Senior Pastor)'}
+                </span>
+              </button>
+            </form>
+          ) : (
+            <div className="space-y-4 text-sm text-slate-700">
+              <p className="leading-relaxed">
+                መለያዎ (<code className="font-mono text-slate-900">{session.user.email}</code>) ገና
+                ለማንኛውም የአገልግሎት ክፍል ፖርታል አልተመደበም። እባክዎ <strong>ዋና መጋቢው</strong> በ«የፖርታል
+                መግቢያዎች» ክፍል የአገልግሎት ክፍልዎን እንዲመድቡልዎ ይጠይቁ።
+              </p>
+              <button
+                type="button"
+                onClick={resolvePortalAccess}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-rose-900 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-950"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                <span>ፈቃድ መሰጠቱን አረጋግጥ</span>
+              </button>
+            </div>
+          )}
+
+          <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
+            <button
+              type="button"
+              onClick={() => setSetupGuideOpen(true)}
+              className="text-xs font-medium text-slate-600 hover:text-rose-900 hover:underline"
+            >
+              SQL እና Vercel መመሪያ
+            </button>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 hover:underline"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>ውጣ (Sign Out)</span>
+            </button>
+          </div>
+        </div>
+
+        <SetupGuideModal
+          isOpen={setupGuideOpen}
+          onClose={() => setSetupGuideOpen(false)}
+          isConfigured={isSupabaseConfigured}
+        />
+      </div>
+    );
+  }
+
+  const allNavItems: {
+    id: ActiveTab;
+    label: string;
+    shortLabel: string;
+    icon: typeof Users;
+    seniorOnly?: boolean;
+  }[] = [
+    {
+      id: 'deptReports',
+      label: isSeniorPastor ? 'የአገልግሎት ዘርፎች ፖርታል' : 'የክፍሉ ፖርታል እና አፈጻጸም',
+      shortLabel: isSeniorPastor ? 'ዘርፎች ፖርታል' : 'የክፍሉ ፖርታል',
+      icon: ClipboardList,
+    },
+    {
+      id: 'directory',
+      label: isSeniorPastor ? 'ምዕመናን (Members)' : 'የክፍሉ ምዕመናን',
+      shortLabel: 'ምዕመናን',
+      icon: Users,
+    },
     {
       id: 'deptRoster',
       label: 'የክፍል አባላት እና ተጠሪዎች',
@@ -575,31 +1017,43 @@ export default function App() {
       icon: UserCheck,
     },
     {
-      id: 'deptReports',
-      label: 'የአገልግሎት ዘርፎች ፖርታል',
-      shortLabel: 'ዘርፎች ፖርታል',
-      icon: ClipboardList,
-    },
-    {
       id: 'ministers',
       label: 'አገልጋዮች እና አመልካቾች',
       shortLabel: 'አገልጋዮች',
       icon: Briefcase,
+      seniorOnly: true,
     },
     {
       id: 'reports',
       label: 'አጠቃላይ ድምር እና CSV',
       shortLabel: 'ድምር ሪፖርት',
       icon: BarChart3,
+      seniorOnly: true,
+    },
+    {
+      id: 'portalAccess',
+      label: 'የፖርታል መግቢያዎች',
+      shortLabel: 'መግቢያዎች',
+      icon: KeyRound,
+      seniorOnly: true,
     },
   ];
 
+  const navItems = allNavItems.filter((item) => isSeniorPastor || !item.seniorOnly);
+
   const pageTitleMap: Record<ActiveTab, string> = {
-    directory: 'ሩሆቦት ሙሉ ወንጌል — የምዕመናን ዝርዝር',
-    deptRoster: 'የአገልግሎት ክፍል አባላት እና ተጠሪዎች',
-    deptReports: 'የአገልግሎት ዘርፎች ፖርታል እና የስራ አፈጻጸም',
+    directory: lockedDepartmentLabel
+      ? `የ${lockedDepartmentLabel} — የምዕመናን ዝርዝር`
+      : 'ርሆቦት ሙሉ ወንጌል — የምዕመናን ዝርዝር',
+    deptRoster: lockedDepartmentLabel
+      ? `የ${lockedDepartmentLabel} — አባላት እና ተጠሪዎች`
+      : 'የአገልግሎት ክፍል አባላት እና ተጠሪዎች',
+    deptReports: lockedDepartmentLabel
+      ? `የ${lockedDepartmentLabel} ፖርታል እና የስራ አፈጻጸም`
+      : 'የአገልግሎት ዘርፎች ፖርታል እና የስራ አፈጻጸም',
     ministers: 'የሙሉ ጊዜ፣ እራስ አገዝ እና አመልካች አገልጋዮች',
     reports: 'አጠቃላይ ድምር እና የExcel (CSV) ሪፖርት',
+    portalAccess: 'የአገልግሎት ክፍሎች ፖርታል መግቢያ እና ፈቃድ',
   };
 
   return (
@@ -619,9 +1073,16 @@ export default function App() {
               <path d="M12 3v18M7 8.5h10" strokeLinecap="round" />
             </svg>
           </div>
-          <span className="truncate text-sm font-bold text-slate-900">
-            ሩሆቦት ሙሉ ወንጌል
-          </span>
+          <div className="min-w-0">
+            <span className="block truncate text-sm font-bold text-slate-900">
+              ርሆቦት ሙሉ ወንጌል
+            </span>
+            <span className="block truncate text-[11px] font-medium text-rose-900">
+              {isSeniorPastor
+                ? 'ዋና መጋቢ (ሁሉም ክፍሎች)'
+                : `የ${lockedDepartmentLabel ?? 'ክፍል'} ፖርታል`}
+            </span>
+          </div>
         </div>
 
         <nav className="flex-1 space-y-1 p-3" aria-label="ዋና ማውጫ">
@@ -650,17 +1111,21 @@ export default function App() {
             className="truncate text-xs text-slate-500"
             title={session?.user.email ?? 'ቅድመ-እይታ ሁነታ (Preview)'}
           >
-            {session?.user.email ?? 'ቅድመ-እይታ ሁነታ (Preview)'}
+            {portalAccount?.full_name
+              ? `${portalAccount.full_name} · ${session?.user.email}`
+              : session?.user.email ?? 'ቅድመ-እይታ ሁነታ (Preview)'}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setSetupGuideOpen(true)}
-            className="flex min-h-[38px] w-full items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <Database className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>SQL እና Vercel መመሪያ</span>
-          </button>
+          {isSeniorPastor && (
+            <button
+              type="button"
+              onClick={() => setSetupGuideOpen(true)}
+              className="flex min-h-[38px] w-full items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <Database className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>SQL እና Vercel መመሪያ</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -682,9 +1147,16 @@ export default function App() {
           />
           <div className="relative z-50 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl">
             <div className="flex h-14 items-center justify-between border-b border-slate-200 px-4">
-              <span className="truncate text-sm font-bold text-slate-900">
-                ሩሆቦት ሙሉ ወንጌል ዳታቤዝ
-              </span>
+              <div className="min-w-0">
+                <span className="block truncate text-sm font-bold text-slate-900">
+                  ርሆቦት ሙሉ ወንጌል ዳታቤዝ
+                </span>
+                <span className="block truncate text-[11px] font-medium text-rose-900">
+                  {isSeniorPastor
+                    ? 'ዋና መጋቢ (ሁሉም ክፍሎች)'
+                    : `የ${lockedDepartmentLabel ?? 'ክፍል'} ፖርታል`}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -723,17 +1195,19 @@ export default function App() {
               <p className="truncate text-xs text-slate-500">
                 {session?.user.email ?? 'ቅድመ-እይታ ሁነታ (Preview)'}
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setSetupGuideOpen(true);
-                }}
-                className="flex min-h-[42px] w-full items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700"
-              >
-                <Database className="h-4 w-4" aria-hidden="true" />
-                <span>SQL እና Vercel መመሪያ</span>
-              </button>
+              {isSeniorPastor && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setSetupGuideOpen(true);
+                  }}
+                  className="flex min-h-[42px] w-full items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700"
+                >
+                  <Database className="h-4 w-4" aria-hidden="true" />
+                  <span>SQL እና Vercel መመሪያ</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleSignOut}
@@ -801,14 +1275,27 @@ export default function App() {
 
         <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">
           {isActivePreview && (
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950 sm:text-sm">
-              <p className="leading-relaxed">
-                <strong>ቅድመ-እይታ ሁነታ (Preview Mode)፦</strong> የአፑን ገጽታና አሰራር እዚህ መሞከር
-                ይችላሉ። ከSupabase ዳታቤዝ ጋር ለማገናኘት{' '}
-                <code className="font-mono">VITE_SUPABASE_URL</code> እና{' '}
-                <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> ያስገቡ።
-              </p>
-              <div className="flex items-center gap-2">
+            <div className="mb-4 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950 sm:flex-row sm:items-center sm:justify-between sm:text-sm">
+              <div className="space-y-1">
+                <p className="leading-relaxed">
+                  <strong>ቅድመ-እይታ ሁነታ (Preview Mode)፦</strong> የዋና መጋቢውን እና የእያንዳንዱን
+                  የአገልግሎት ክፍል ፖርታል መሞከር ይችላሉ።
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={previewPersona}
+                  onChange={(e) => setPreviewPersona(e.target.value)}
+                  aria-label="የቅድመ-እይታ ሚና ይምረጡ"
+                  className="min-h-[34px] rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 focus:border-rose-900 focus:outline-none"
+                >
+                  <option value="senior_pastor">ዋና መጋቢ (Senior Pastor — ሁሉም ክፍሎች)</option>
+                  {MINISTRY_DEPARTMENTS.map((d) => (
+                    <option key={d.value} value={d.value}>
+                      የ{d.label} ፖርታል ብቻ
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="button"
                   onClick={() => setPreviewMode(false)}
@@ -838,7 +1325,7 @@ export default function App() {
 
           {activeTab === 'directory' && (
             <MemberDirectory
-              members={members}
+              members={visibleMembers}
               loading={loadingMembers}
               error={membersError}
               searchQuery={searchQuery}
@@ -861,34 +1348,38 @@ export default function App() {
               }}
               onDelete={(member) => setDeletingMember(member)}
               onRetry={fetchMembers}
+              lockedDepartment={lockedDepartment}
             />
           )}
 
           {activeTab === 'deptRoster' && (
             <DepartmentRosterSection
-              roster={roster}
+              roster={visibleRoster}
               loading={loadingRoster}
               error={rosterError}
               onSave={handleSaveRoster}
               onDelete={handleDeleteRoster}
               onRetry={fetchRoster}
+              lockedDepartment={lockedDepartment}
             />
           )}
 
           {activeTab === 'deptReports' && (
             <DepartmentReportsSection
-              reports={deptReports}
-              members={members}
-              roster={roster}
+              reports={visibleDeptReports}
+              members={visibleMembers}
+              roster={visibleRoster}
               loading={loadingDeptReports}
               error={deptReportsError}
               onSave={handleSaveDeptReport}
               onDelete={handleDeleteDeptReport}
               onRetry={fetchDeptReports}
+              lockedDepartment={lockedDepartment}
+              isSeniorPastor={Boolean(isSeniorPastor)}
             />
           )}
 
-          {activeTab === 'ministers' && (
+          {activeTab === 'ministers' && isSeniorPastor && (
             <MinistersSection
               ministers={ministers}
               loading={loadingMinisters}
@@ -899,7 +1390,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'reports' && (
+          {activeTab === 'reports' && isSeniorPastor && (
             <MinistryReports
               members={members}
               roster={roster}
@@ -914,6 +1405,18 @@ export default function App() {
               onSelectDepartment={handleSelectDepartmentFromReport}
             />
           )}
+
+          {activeTab === 'portalAccess' && isSeniorPastor && (
+            <PortalAccessSection
+              accounts={portalAccounts}
+              currentUserId={session?.user.id}
+              loading={loadingPortalAccounts}
+              error={portalAccountsError}
+              onSave={handleSavePortalAccount}
+              onDelete={handleDeletePortalAccount}
+              onRetry={fetchPortalAccounts}
+            />
+          )}
         </main>
       </div>
 
@@ -926,6 +1429,7 @@ export default function App() {
           setEditingMember(null);
         }}
         onSave={handleSaveMember}
+        lockedDepartment={lockedDepartment}
       />
 
       <MemberDetailModal
