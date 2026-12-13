@@ -361,9 +361,15 @@ export function MemberDirectory({
                   )}
                 </div>
 
-                {(member.confession_or_baptism_note || member.notes) && (
+                {(member.salvation_date || member.water_baptism_date || member.notes) && (
                   <p className="mt-2 line-clamp-2 text-xs text-slate-600">
-                    {member.confession_or_baptism_note || member.notes}
+                    {[
+                      member.salvation_date ? `ጌታን ያገኙበት፦ ${member.salvation_date}` : '',
+                      member.water_baptism_date ? `የውሃ ጥምቀት፦ ${member.water_baptism_date}` : '',
+                      member.notes,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
                 )}
 

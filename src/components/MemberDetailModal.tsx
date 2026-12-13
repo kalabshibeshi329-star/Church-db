@@ -76,13 +76,24 @@ export function MemberDetailModal({
             </div>
           </dl>
 
-          <div>
-            <h3 className="mb-1 text-xs font-semibold text-slate-500">
-              የንስሐ / የጥምቀት ማስታወሻ (Confession / Baptism Note)
-            </h3>
-            <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm leading-relaxed whitespace-pre-wrap text-slate-800">
-              {member.confession_or_baptism_note || 'ማስታወሻ አልተመዘገበም።'}
-            </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <h3 className="mb-1 text-xs font-semibold text-slate-500">
+                ጌታን ያገኙበት ቀን
+              </h3>
+              <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800">
+                {member.salvation_date || 'አልተመዘገበም።'}
+              </p>
+            </div>
+
+            <div>
+              <h3 className="mb-1 text-xs font-semibold text-slate-500">
+                የውሃ ጥምቀት የወሰዱበት ቀን
+              </h3>
+              <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800">
+                {member.water_baptism_date || 'አልተመዘገበም።'}
+              </p>
+            </div>
           </div>
 
           <div>

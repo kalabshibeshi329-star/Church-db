@@ -22,7 +22,8 @@ const DEFAULT_FORM: ChurchMemberInput = {
   gender: 'ወንድ',
   age_group: AGE_GROUP_OPTIONS[2].value,
   department: MINISTRY_DEPARTMENTS[0].value,
-  confession_or_baptism_note: '',
+  salvation_date: '',
+  water_baptism_date: '',
   notes: '',
 };
 
@@ -47,7 +48,8 @@ export function MemberFormModal({
         gender: initialMember.gender,
         age_group: initialMember.age_group,
         department: initialMember.department,
-        confession_or_baptism_note: initialMember.confession_or_baptism_note ?? '',
+        salvation_date: initialMember.salvation_date ?? '',
+        water_baptism_date: initialMember.water_baptism_date ?? '',
         notes: initialMember.notes ?? '',
       });
     } else {
@@ -78,7 +80,8 @@ export function MemberFormModal({
           full_name: form.full_name.trim(),
           phone: form.phone.trim(),
           address: form.address.trim(),
-          confession_or_baptism_note: form.confession_or_baptism_note.trim(),
+          salvation_date: form.salvation_date.trim(),
+          water_baptism_date: form.water_baptism_date.trim(),
           notes: form.notes.trim(),
         },
         initialMember?.id
@@ -256,23 +259,42 @@ export function MemberFormModal({
               </div>
             </div>
 
-            <div>
-              <label
-                htmlFor="member-confession-note"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
-              >
-                የንስሐ / የጥምቀት ማስታወሻ (Confession or Baptism Note)
-              </label>
-              <textarea
-                id="member-confession-note"
-                rows={2}
-                value={form.confession_or_baptism_note}
-                onChange={(e) =>
-                  setForm({ ...form, confession_or_baptism_note: e.target.value })
-                }
-                placeholder="የጥምቀት ቀን፣ የንስሐ ወይም የመንፈሳዊ ጉዞ ማስታወሻ..."
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
-              />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="member-salvation-date"
+                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                >
+                  ጌታን ያገኙበት ቀን (Salvation Date)
+                </label>
+                <input
+                  id="member-salvation-date"
+                  type="text"
+                  value={form.salvation_date}
+                  onChange={(e) => setForm({ ...form, salvation_date: e.target.value })}
+                  placeholder="ለምሳሌ፦ መስከረም 2012 ዓ.ም. / 2019-09-20"
+                  className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="member-water-baptism-date"
+                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                >
+                  የውሃ ጥምቀት የወሰዱበት ቀን (Water Baptism Date)
+                </label>
+                <input
+                  id="member-water-baptism-date"
+                  type="text"
+                  value={form.water_baptism_date}
+                  onChange={(e) =>
+                    setForm({ ...form, water_baptism_date: e.target.value })
+                  }
+                  placeholder="ለምሳሌ፦ ጥር 2013 ዓ.ም. / 2021-01-19"
+                  className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+                />
+              </div>
             </div>
 
             <div>

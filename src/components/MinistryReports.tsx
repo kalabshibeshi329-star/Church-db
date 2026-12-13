@@ -3,18 +3,32 @@ import { useMemo } from 'react';
 import {
   AGE_GROUP_OPTIONS,
   type ChurchMember,
+  type DepartmentReport,
+  type DepartmentRosterEntry,
+  type MinisterRecord,
   MINISTRY_DEPARTMENTS,
 } from '../types/member';
-import { exportMembersToCsv } from '../utils/csvExport';
+import {
+  exportDepartmentReportsToCsv,
+  exportMembersToCsv,
+  exportMinistersToCsv,
+  exportRosterToCsv,
+} from '../utils/csvExport';
 
 interface MinistryReportsProps {
   members: ChurchMember[];
+  roster: DepartmentRosterEntry[];
+  reports: DepartmentReport[];
+  ministers: MinisterRecord[];
   loading: boolean;
   onSelectDepartment: (department: string) => void;
 }
 
 export function MinistryReports({
   members,
+  roster,
+  reports,
+  ministers,
   loading,
   onSelectDepartment,
 }: MinistryReportsProps) {
@@ -22,8 +36,15 @@ export function MinistryReports({
     const total = members.length;
     const maleCount = members.filter((m) => m.gender === 'ወንድ').length;
     const femaleCount = members.filter((m) => m.gender === 'ሴት').length;
-    const withNotesCount = members.filter(
-      (m) => Boolean(m.confession_or_baptism_note?.trim())
+    const leadersCount = roster.filter((r) => r.is_leader).length;
+    const fullTimeCount = ministers.filter(
+      (m) => m.minister_category === 'የሙሉ ጊዜ አገልጋይ'
+    ).length;
+    const selfSupportingCount = ministers.filter(
+      (m) => m.minister_category === 'እራስ አገዝ አገልጋይ'
+    ).length;
+    const applicantsCount = ministers.filter(
+      (m) => m.minister_category === 'ለሙሉ ጊዜ አገልግሎት አመልካች'
     ).length;
 
     const departmentMap = new Map<string, ChurchMember[]>();
@@ -40,12 +61,16 @@ export function MinistryReports({
       const meta = MINISTRY_DEPARTMENTS.find((d) => d.value === name);
       const count = list.length;
       const percentage = total > 0 ? Math.round((count / total) * 100) : 0;
+      const deptLeaders = roster.filter((r) => r.department === name && r.is_leader).length;
+      const deptReports = reports.filter((r) => r.department === name).length;
       return {
         name,
         english: meta?.english ?? 'Department',
         members: list,
         count,
         percentage,
+        deptLeaders,
+        deptReports,
       };
     });
 
@@ -60,18 +85,18 @@ export function MinistryReports({
       };
     });
 
-    const activeDepartmentsCount = departmentRows.filter((r) => r.count > 0).length;
-
     return {
       total,
       maleCount,
       femaleCount,
-      withNotesCount,
-      activeDepartmentsCount,
+      leadersCount,
+      fullTimeCount,
+      selfSupportingCount,
+      applicantsCount,
       departmentRows,
       ageRows,
     };
-  }, [members]);
+  }, [members, roster, reports, ministers]);
 
   if (loading) {
     return (
@@ -91,7 +116,7 @@ export function MinistryReports({
 
   return (
     <div className="space-y-6">
-      {/* Summary KPI Strip */}
+      {/* Top Church-Wide KPI Strip */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">
@@ -100,38 +125,38 @@ export function MinistryReports({
           <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
             {stats.total}
           </p>
+          <p className="font-mono-tabular mt-1 text-xs text-slate-500">
+            {stats.maleCount} ወ · {stats.femaleCount} ሴ
+          </p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">
-            ንቁ የአገልግሎት ክፍሎች (Active Departments)
+            የአገልግሎት ክፍል ተጠሪዎች እና አባላት
           </p>
           <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
-            {stats.activeDepartmentsCount}{' '}
-            <span className="text-base font-normal text-slate-400">
-              / {MINISTRY_DEPARTMENTS.length}
-            </span>
+            {roster.length}
+          </p>
+          <p className="font-mono-tabular mt-1 text-xs text-slate-500">
+            ተጠሪዎች፦ {stats.leadersCount}
           </p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">
-            ወንድ / ሴት (Gender Split)
-          </p>
-          <p className="font-mono-tabular mt-2 text-2xl font-bold text-slate-900">
-            {stats.maleCount}{' '}
-            <span className="text-sm font-normal text-slate-400">ወ</span>{' '}
-            <span className="text-slate-300">/</span> {stats.femaleCount}{' '}
-            <span className="text-sm font-normal text-slate-400">ሴ</span>
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">
-            የንስሐ/ጥምቀት ማስታወሻ (Spiritual Notes)
+            የቀረቡ የክፍል ሪፖርቶች (Reports)
           </p>
           <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
-            {stats.withNotesCount}
+            {reports.length}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <p className="text-xs font-medium text-slate-500">
+            አገልጋዮች (ሙሉ ጊዜ / እራስ አገዝ / አመልካች)
+          </p>
+          <p className="font-mono-tabular mt-2 text-2xl font-bold text-rose-900">
+            {stats.fullTimeCount} / {stats.selfSupportingCount} / {stats.applicantsCount}
           </p>
         </div>
       </div>
@@ -141,21 +166,50 @@ export function MinistryReports({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
-              በእያንዳንዱ የአገልግሎት ክፍል ያሉ ምዕመናን ብዛት
+              በእያንዳንዱ የአገልግሎት ክፍል ያሉ ምዕመናን፣ ተጠሪዎች እና ሪፖርቶች
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              የአገልግሎት ክፍሉን በመጫን የክፍሉን አባላት ዝርዝር በቀጥታ ማየት ይችላሉ።
+              የአገልግሎት ክፍሉን በመጫን የክፍሉን ምዕመናን ዝርዝር በቀጥታ ማየት ይችላሉ።
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => exportMembersToCsv(members, 'ruhobot-all-members')}
-            disabled={members.length === 0}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-rose-900 px-4 py-2 text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-rose-950 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span>ሁሉንም ወደ Excel (CSV) አውርድ</span>
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => exportMembersToCsv(members, 'ruhobot-all-members')}
+              disabled={members.length === 0}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-rose-900 px-3.5 py-2 text-xs font-medium whitespace-nowrap text-white hover:bg-rose-950 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>ምዕመናን CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => exportRosterToCsv(roster)}
+              disabled={roster.length === 0}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>ተጠሪዎች CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => exportDepartmentReportsToCsv(reports)}
+              disabled={reports.length === 0}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>ሪፖርቶች CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => exportMinistersToCsv(ministers)}
+              disabled={ministers.length === 0}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>አገልጋዮች CSV</span>
+            </button>
+          </div>
         </div>
 
         <div className="divide-y divide-slate-100">
@@ -165,7 +219,7 @@ export function MinistryReports({
               className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-slate-50/70 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-4 sm:justify-start">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 sm:justify-start">
                   <button
                     type="button"
                     onClick={() => onSelectDepartment(row.name)}
@@ -174,7 +228,9 @@ export function MinistryReports({
                     <span>{row.name}</span>
                     <ArrowRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                   </button>
-                  <span className="text-xs text-slate-500">{row.english}</span>
+                  <span className="text-xs text-slate-500">
+                    {row.english} · ተጠሪዎች፦ {row.deptLeaders} · ሪፖርቶች፦ {row.deptReports}
+                  </span>
                 </div>
                 <div className="mt-2 flex items-center gap-3">
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">

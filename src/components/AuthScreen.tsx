@@ -4,9 +4,10 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 interface AuthScreenProps {
   onOpenSetupGuide: () => void;
+  onEnterPreview?: () => void;
 }
 
-export function AuthScreen({ onOpenSetupGuide }: AuthScreenProps) {
+export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps) {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -41,11 +42,15 @@ export function AuthScreen({ onOpenSetupGuide }: AuthScreenProps) {
           password,
         });
         if (error) {
-          setErrorMessage(
-            error.message === 'Invalid login credentials'
-              ? 'የገባው Email ወይም Password ትክክል አይደለም።'
-              : error.message
-          );
+          if (error.message === 'Invalid login credentials') {
+            setErrorMessage('የገባው Email ወይም Password ትክክል አይደለም።');
+          } else if (error.message.toLowerCase().includes('email not confirmed')) {
+            setErrorMessage(
+              'ኢሜይልዎ ገና አልተረጋገጠም። እባክዎ የኢሜይል መልዕክትዎን ያረጋግጡ ወይም በSupabase Authentication → Users ውስጥ ተጠቃሚውን ያጽድቁ።'
+            );
+          } else {
+            setErrorMessage(error.message);
+          }
         }
       } else {
         const { data, error } = await supabase.auth.signUp({
@@ -105,14 +110,25 @@ export function AuthScreen({ onOpenSetupGuide }: AuthScreenProps) {
                     መተግበሪያውን ለመጠቀም <code className="font-mono">VITE_SUPABASE_URL</code> እና{' '}
                     <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> ማስገባት ያስፈልጋል።
                   </p>
-                  <button
-                    type="button"
-                    onClick={onOpenSetupGuide}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-900 underline underline-offset-2 hover:text-rose-950"
-                  >
-                    <Database className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>SQL እና የVercel መመሪያን ይመልከቱ</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    {onEnterPreview && (
+                      <button
+                        type="button"
+                        onClick={onEnterPreview}
+                        className="inline-flex min-h-[36px] items-center rounded-lg bg-rose-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-rose-950"
+                      >
+                        የአፑን ገጽታ ይመልከቱ (Open Preview)
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={onOpenSetupGuide}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-900 underline underline-offset-2 hover:text-rose-950"
+                    >
+                      <Database className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>SQL እና የVercel መመሪያን ይመልከቱ</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -126,7 +142,7 @@ export function AuthScreen({ onOpenSetupGuide }: AuthScreenProps) {
                 setErrorMessage(null);
                 setSuccessMessage(null);
               }}
-              className={`min-h-[40px] rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+              className={`min-h-[40px] truncate rounded-md px-2 py-2 text-xs font-medium transition-colors sm:px-3 sm:text-sm ${
                 mode === 'login'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -141,13 +157,13 @@ export function AuthScreen({ onOpenSetupGuide }: AuthScreenProps) {
                 setErrorMessage(null);
                 setSuccessMessage(null);
               }}
-              className={`min-h-[40px] rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+              className={`min-h-[40px] truncate rounded-md px-2 py-2 text-xs font-medium transition-colors sm:px-3 sm:text-sm ${
                 mode === 'signup'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              መለያ ፍጠር (Register)
+              ተመዝገብ (Register)
             </button>
           </div>
 
