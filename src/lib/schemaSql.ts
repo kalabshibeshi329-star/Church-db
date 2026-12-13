@@ -3,6 +3,8 @@ export const SUPABASE_SCHEMA_SQL = `-- =========================================
 -- ይህንን ኮድ በSupabase SQL Editor ውስጥ ለጥፈው "Run" ይጫኑ።
 -- =============================================================================
 
+create extension if not exists pgcrypto with schema extensions;
+
 create or replace function public.handle_updated_at()
 returns trigger
 language plpgsql
@@ -174,9 +176,52 @@ begin
 end;
 $$;
 
+create or replace function public.admin_set_portal_password(p_email text, p_password text)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_email text := lower(trim(coalesce(p_email, '')));
+  v_uid uuid;
+begin
+  if not public.is_senior_pastor() then
+    raise exception 'የዋና መጋቢ ፈቃድ ያስፈልጋል (Senior Pastor access required)';
+  end if;
+
+  if v_email = '' or position('@' in v_email) = 0 then
+    raise exception 'ትክክለኛ የኢሜይል አድራሻ ያስፈልጋል (Valid email required)';
+  end if;
+
+  if char_length(coalesce(p_password, '')) < 6 then
+    raise exception 'የይለፍ ቃል ቢያንስ 6 ፊደላት/ቁጥሮች መሆን አለበት';
+  end if;
+
+  update auth.users
+  set encrypted_password = crypt(p_password, gen_salt('bf')),
+      email_confirmed_at = coalesce(email_confirmed_at, now()),
+      updated_at = now()
+  where lower(email) = v_email
+  returning id into v_uid;
+
+  if v_uid is null then
+    return null;
+  end if;
+
+  update public.portal_accounts
+  set user_id = v_uid
+  where lower(email) = v_email
+    and (user_id is null or user_id = v_uid);
+
+  return v_uid;
+end;
+$$;
+
 grant execute on function public.portal_has_senior_pastor() to authenticated;
 grant execute on function public.link_my_portal_account() to authenticated;
 grant execute on function public.claim_initial_senior_pastor(text) to authenticated;
+grant execute on function public.admin_set_portal_password(text, text) to authenticated;
 
 alter table public.portal_accounts enable row level security;
 

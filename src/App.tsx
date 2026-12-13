@@ -105,6 +105,13 @@ export default function App() {
   const [deletingMember, setDeletingMember] = useState<ChurchMember | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  // Email password recovery modal state
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [recoveryPassword, setRecoveryPassword] = useState('');
+  const [recoveryConfirm, setRecoveryConfirm] = useState('');
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
+  const [savingRecovery, setSavingRecovery] = useState(false);
+
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
     setTimeout(() => {
@@ -155,8 +162,14 @@ export default function App() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecoveryPassword('');
+        setRecoveryConfirm('');
+        setRecoveryError(null);
+        setRecoveryOpen(true);
+      }
     });
 
     return () => {
@@ -714,16 +727,92 @@ export default function App() {
   };
 
   // CRUD: Portal Accounts (Senior Pastor Only)
+  const applyPortalPassword = async (
+    targetEmail: string,
+    nextPassword: string,
+    existingUserId?: string | null
+  ): Promise<string | null> => {
+    if (!supabase || !session) throw new Error('እባክዎ መጀመሪያ ወደ ስርዓቱ ይግቡ።');
+
+    // If updating the currently logged-in Senior Pastor's own password
+    if (existingUserId && existingUserId === session.user.id) {
+      const { error: selfErr } = await supabase.auth.updateUser({ password: nextPassword });
+      if (selfErr) {
+        throw new Error(`የይለፍ ቃልዎን መቀየር አልተቻለም፦ ${selfErr.message}`);
+      }
+      return existingUserId;
+    }
+
+    // First try updating & confirming existing auth.users record via SECURITY DEFINER RPC
+    const { data: existingUid, error: rpcErr } = await supabase.rpc('admin_set_portal_password', {
+      p_email: targetEmail,
+      p_password: nextPassword,
+    });
+
+    if (rpcErr) {
+      if (rpcErr.code === '42883' || rpcErr.message.includes('admin_set_portal_password')) {
+        throw new Error(
+          'የይለፍ ቃልን በራስ-ሰር ለማጽደቅ እና ለመቀየር የተዘመነውን የSQL ኮድ (ከ«SQL እና Vercel መመሪያ») በSupabase SQL Editor ውስጥ አንዴ Run ያድርጉ።'
+        );
+      }
+      throw new Error(`የይለፍ ቃል ማስቀመጥ አልተቻለም፦ ${rpcErr.message}`);
+    }
+
+    if (existingUid) {
+      return existingUid as string;
+    }
+
+    // No Auth user exists yet for this email: create via ephemeral client, then immediately confirm & sync
+    const ephemeralClient = createEphemeralAuthClient();
+    if (!ephemeralClient) {
+      throw new Error('የSupabase Auth ግንኙነት አልተገኘም።');
+    }
+
+    const { data: authData, error: signUpErr } = await ephemeralClient.auth.signUp({
+      email: targetEmail,
+      password: nextPassword,
+    });
+
+    if (signUpErr) {
+      if (signUpErr.message.toLowerCase().includes('rate limit')) {
+        throw new Error(
+          'Supabase የኢሜይል ገደብ (Rate Limit) ደርሷል። እባክዎ ትንሽ ቆይተው ይሞክሩ ወይም በSupabase Authentication → Users ውስጥ ተጠቃሚውን ይፍጠሩ።'
+        );
+      }
+      if (!signUpErr.message.toLowerCase().includes('already registered')) {
+        throw new Error(`የAuth መለያ መፍጠር አልተቻለም፦ ${signUpErr.message}`);
+      }
+    }
+
+    // Confirm email_confirmed_at immediately so virtual @rehobot.church accounts can log in right away
+    const { data: confirmedUid, error: confirmErr } = await supabase.rpc(
+      'admin_set_portal_password',
+      {
+        p_email: targetEmail,
+        p_password: nextPassword,
+      }
+    );
+    if (confirmErr) {
+      throw new Error(`ኢሜይሉን ማጽደቅ አልተቻለም፦ ${confirmErr.message}`);
+    }
+
+    return (confirmedUid as string | null) ?? authData?.user?.id ?? null;
+  };
+
   const handleSavePortalAccount = async (
     input: PortalAccountInput,
-    options: { existingId?: string; initialPassword?: string }
+    options: { existingId?: string; password?: string }
   ) => {
     if (isActivePreview) {
       if (options.existingId) {
         setPortalAccounts((prev) =>
           prev.map((a) => (a.id === options.existingId ? { ...a, ...input } : a))
         );
-        showToast('የፖርታል ፈቃዱ ተስተካክሏል።');
+        showToast(
+          options.password
+            ? 'የፖርታል ፈቃዱ እና አዲሱ የይለፍ ቃል በቅድመ-እይታ ተቀምጠዋል።'
+            : 'የፖርታል ፈቃዱ ተስተካክሏል።'
+        );
       } else {
         setPortalAccounts((prev) => [
           {
@@ -754,25 +843,29 @@ export default function App() {
         .select('id, user_id, email, full_name, role, department, is_active, created_at')
         .single();
       if (error) throw new Error(error.message);
-      const updated = data as PortalAccount;
+      let updated = data as PortalAccount;
+
+      if (options.password) {
+        const linkedUid = await applyPortalPassword(
+          updated.email,
+          options.password,
+          updated.user_id
+        );
+        if (linkedUid && updated.user_id !== linkedUid) {
+          updated = { ...updated, user_id: linkedUid };
+        }
+        showToast('የፖርታል ፈቃዱ እና አዲሱ የይለፍ ቃል ተቀምጠዋል! አሁን በአዲሱ ፓስወርድ መግባት ይችላሉ።');
+      } else {
+        showToast('የፖርታል ፈቃዱ በተሳካ ሁኔታ ተስተካክሏል።');
+      }
+
       setPortalAccounts((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
-      showToast('የፖርታል ፈቃዱ በተሳካ ሁኔታ ተስተካክሏል።');
       return;
     }
 
     let createdUserId: string | null = null;
-    if (options.initialPassword) {
-      const ephemeralClient = createEphemeralAuthClient();
-      if (ephemeralClient) {
-        const { data: authData, error: signUpErr } = await ephemeralClient.auth.signUp({
-          email: input.email,
-          password: options.initialPassword,
-        });
-        if (signUpErr && !signUpErr.message.toLowerCase().includes('already registered')) {
-          throw new Error(`የAuth መለያ መፍጠር አልተቻለም፦ ${signUpErr.message}`);
-        }
-        createdUserId = authData?.user?.id ?? null;
-      }
+    if (options.password) {
+      createdUserId = await applyPortalPassword(input.email, options.password, null);
     }
 
     const { data, error } = await supabase
@@ -789,7 +882,39 @@ export default function App() {
       .single();
     if (error) throw new Error(error.message);
     setPortalAccounts((prev) => [data as PortalAccount, ...prev]);
-    showToast('የክፍሉ ፖርታል መግቢያ በተሳካ ሁኔታ ተፈጥሯል።');
+    showToast(
+      options.password
+        ? 'የክፍሉ ፖርታል መግቢያ እና የይለፍ ቃል ተፈጥረዋል! ወዲያውኑ መግባት ይችላሉ።'
+        : 'የክፍሉ ፖርታል መግቢያ በተሳካ ሁኔታ ተፈጥሯል።'
+    );
+  };
+
+  const handleSaveRecoveryPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRecoveryError(null);
+    if (recoveryPassword.length < 6) {
+      setRecoveryError('የይለፍ ቃል ቢያንስ 6 ፊደላት/ቁጥሮች መሆን አለበት።');
+      return;
+    }
+    if (recoveryPassword !== recoveryConfirm) {
+      setRecoveryError('ሁለቱ የይለፍ ቃሎች አይመሳሰሉም።');
+      return;
+    }
+    if (!supabase) return;
+    setSavingRecovery(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: recoveryPassword });
+      if (error) {
+        setRecoveryError(error.message);
+        return;
+      }
+      setRecoveryOpen(false);
+      showToast('አዲሱ የይለፍ ቃልዎ በተሳካ ሁኔታ ተቀምጧል!');
+    } catch {
+      setRecoveryError('የይለፍ ቃሉን ማዘመን አልተቻለም።');
+    } finally {
+      setSavingRecovery(false);
+    }
   };
 
   const handleDeletePortalAccount = async (account: PortalAccount) => {
@@ -1453,6 +1578,74 @@ export default function App() {
         onClose={() => setSetupGuideOpen(false)}
         isConfigured={isSupabaseConfigured}
       />
+
+      {recoveryOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6">
+            <h2 className="text-lg font-semibold text-slate-900">
+              አዲስ የይለፍ ቃል ያስቀምጡ (Set New Password)
+            </h2>
+            <p className="mt-1 text-xs text-slate-600">
+              ለመለያዎ አዲስ የይለፍ ቃል ከዚህ በታች ያስገቡ።
+            </p>
+            <form onSubmit={handleSaveRecoveryPassword} className="mt-4 space-y-4">
+              {recoveryError && (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800">
+                  {recoveryError}
+                </div>
+              )}
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  አዲስ የይለፍ ቃል (New Password)
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={recoveryPassword}
+                  onChange={(e) => setRecoveryPassword(e.target.value)}
+                  placeholder="ቢያንስ 6 ፊደላት"
+                  className="min-h-[42px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-rose-900 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  የይለፍ ቃሉን ያረጋግጡ (Confirm Password)
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={recoveryConfirm}
+                  onChange={(e) => setRecoveryConfirm(e.target.value)}
+                  placeholder="በድጋሚ ያስገቡ"
+                  className="min-h-[42px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-rose-900 focus:outline-none"
+                />
+              </div>
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setRecoveryOpen(false)}
+                  className="min-h-[40px] rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700"
+                >
+                  ዝጋ
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingRecovery}
+                  className="min-h-[40px] rounded-lg bg-rose-900 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-950 disabled:opacity-60"
+                >
+                  {savingRecovery ? 'በማስቀመጥ ላይ...' : 'አስቀምጥ'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

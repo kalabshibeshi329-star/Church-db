@@ -1,6 +1,8 @@
 import {
   CheckCircle2,
   Copy,
+  Eye,
+  EyeOff,
   KeyRound,
   Pencil,
   Plus,
@@ -24,7 +26,7 @@ interface PortalAccessSectionProps {
   error: string | null;
   onSave: (
     input: PortalAccountInput,
-    options: { existingId?: string; initialPassword?: string }
+    options: { existingId?: string; password?: string }
   ) => Promise<void>;
   onDelete: (account: PortalAccount) => Promise<void>;
   onRetry: () => void;
@@ -48,7 +50,8 @@ export function PortalAccessSection({
   const [department, setDepartment] = useState<string>(MINISTRY_DEPARTMENTS[0].value);
   const [email, setEmail] = useState<string>(MINISTRY_DEPARTMENTS[0].portalEmail);
   const [fullName, setFullName] = useState<string>('');
-  const [initialPassword, setInitialPassword] = useState<string>('');
+  const [password, setPassword] = useState<string>('');
+  const [showPassword, setShowPassword] = useState<boolean>(false);
   const [isActive, setIsActive] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -86,7 +89,8 @@ export function PortalAccessSection({
     setDepartment(targetDept);
     setEmail(deptMeta?.portalEmail ?? '');
     setFullName('');
-    setInitialPassword('');
+    setPassword('');
+    setShowPassword(false);
     setIsActive(true);
     setFormError(null);
     setFormOpen(true);
@@ -98,7 +102,8 @@ export function PortalAccessSection({
     setDepartment(account.department ?? MINISTRY_DEPARTMENTS[0].value);
     setEmail(account.email);
     setFullName(account.full_name);
-    setInitialPassword('');
+    setPassword('');
+    setShowPassword(false);
     setIsActive(account.is_active);
     setFormError(null);
     setFormOpen(true);
@@ -122,7 +127,7 @@ export function PortalAccessSection({
       setFormError('እባክዎ ትክክለኛ የኢሜይል አድራሻ ያስገቡ።');
       return;
     }
-    if (!editingAccount && initialPassword.trim() && initialPassword.trim().length < 6) {
+    if (password.length > 0 && password.length < 6) {
       setFormError('የይለፍ ቃል ቢያንስ 6 ፊደላት/ቁጥሮች መሆን አለበት።');
       return;
     }
@@ -139,7 +144,7 @@ export function PortalAccessSection({
         },
         {
           existingId: editingAccount?.id,
-          initialPassword: !editingAccount && initialPassword.trim() ? initialPassword.trim() : undefined,
+          password: password.length > 0 ? password : undefined,
         }
       );
       setFormOpen(false);
@@ -497,21 +502,38 @@ export function PortalAccessSection({
                 </p>
               </div>
 
-              {!editingAccount && (
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                    የክፍሉ የይለፍ ቃል (Initial Password — አማራጭ)
-                  </label>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  {editingAccount
+                    ? 'አዲስ የይለፍ ቃል መስጠት / መቀየር (Reset Password — አማራጭ)'
+                    : 'የክፍሉ የይለፍ ቃል (Password)'}
+                </label>
+                <div className="relative">
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     minLength={6}
-                    value={initialPassword}
-                    onChange={(e) => setInitialPassword(e.target.value)}
-                    placeholder="ቢያንስ 6 ፊደላት/ቁጥሮች (ባዶ ከተውት ተጠሪው ራሱ ይመዘገባል)"
-                    className="min-h-[42px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-rose-900 focus:outline-none"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={
+                      editingAccount
+                        ? 'አዲስ ፓስወርድ ካላስገቡ የቀድሞው ይቀጥላል (ቢያንስ 6 ፊደላት)'
+                        : 'ቢያንስ 6 ፊደላት/ቁጥሮች (ባዶ ከተውት ተጠሪው ራሱ ይመዘገባል)'
+                    }
+                    className="min-h-[42px] w-full rounded-lg border border-slate-300 py-2 pr-10 pl-3 text-sm focus:border-rose-900 focus:outline-none"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
-              )}
+                <p className="mt-1 text-[11px] text-slate-500">
+                  እዚህ የሚያስገቡት የይለፍ ቃል የክፍሉን ኢሜይል በራስ-ሰር አጽድቆ ወዲያውኑ በአዲሱ ፓስወርድ እንዲገቡ ያስችላል።
+                </p>
+              </div>
 
               <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm">
                 <input

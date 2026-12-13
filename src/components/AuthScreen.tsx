@@ -9,7 +9,7 @@ interface AuthScreenProps {
 }
 
 export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps) {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login');
   const [loginMethod, setLoginMethod] = useState<'email' | 'department'>('email');
   const [selectedDepartment, setSelectedDepartment] = useState(MINISTRY_DEPARTMENTS[0].value);
   const [email, setEmail] = useState('');
@@ -33,10 +33,38 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
       return;
     }
 
-    const effectiveEmail =
+    const effectiveEmail = (
       mode === 'login' && loginMethod === 'department'
         ? selectedDeptMeta?.portalEmail ?? ''
-        : email.trim();
+        : email
+    )
+      .trim()
+      .toLowerCase();
+
+    if (mode === 'reset') {
+      if (!effectiveEmail || !effectiveEmail.includes('@')) {
+        setErrorMessage('እባክዎ ትክክለኛ የኢሜይል አድራሻ ያስገቡ።');
+        return;
+      }
+      setLoading(true);
+      try {
+        const { error } = await supabase.auth.resetPasswordForEmail(effectiveEmail, {
+          redirectTo: window.location.origin,
+        });
+        if (error) {
+          setErrorMessage(error.message);
+        } else {
+          setSuccessMessage(
+            `የይለፍ ቃል መቀየሪያ ሊንክ ወደ ${effectiveEmail} ተልኳል። እባክዎ ኢሜይልዎን (Spam ጨምሮ) ይመልከቱ።`
+          );
+        }
+      } catch {
+        setErrorMessage('ከዳታቤዙ ጋር መገናኘት አልተቻለም። እባክዎ ኢንተርኔትዎን ያረጋግጡ።');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     if (!effectiveEmail || password.length < 6) {
       setErrorMessage('ትክክለኛ Email እና ቢያንስ 6 ፊደላት ያለው Password ያስገቡ።');
@@ -54,12 +82,12 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
           if (error.message === 'Invalid login credentials') {
             setErrorMessage(
               loginMethod === 'department'
-                ? `ለ${selectedDeptMeta?.label ?? 'ክፍሉ'} (${effectiveEmail}) የገባው የይለፍ ቃል ትክክል አይደለም ወይም መለያው ገና በዋና መጋቢው አልተፈጠረም።`
-                : 'የገባው Email ወይም Password ትክክል አይደለም።'
+                ? `ለ${selectedDeptMeta?.label ?? 'ክፍሉ'} (${effectiveEmail}) የገባው የይለፍ ቃል ትክክል አይደለም። ዋና መጋቢው በ«የፖርታል መግቢያዎች» አዲስ ፓስወርድ መስጠት ይችላል፤ የግል ኢሜይል ከተሰጠዎት ደግሞ በ«ዋና መጋቢ / በኢሜይል» ይግቡ።`
+                : 'የገባው Email ወይም Password ትክክል አይደለም። አዲስ ፓስወርድ ካስቀመጡ እንደገና ይፈትሹ ወይም «የይለፍ ቃል ረሳሁ?» ይጠቀሙ።'
             );
           } else if (error.message.toLowerCase().includes('email not confirmed')) {
             setErrorMessage(
-              'ኢሜይልዎ ገና አልተረጋገጠም። እባክዎ የኢሜይል መልዕክትዎን ያረጋግጡ ወይም በSupabase Authentication → Users ውስጥ ተጠቃሚውን ያጽድቁ።'
+              'ኢሜይልዎ ገና አልተረጋገጠም። ዋና መጋቢው በ«የፖርታል መግቢያዎች» አስተካክሎ የይለፍ ቃል ሲያስቀምጥ ወይም በSupabase Authentication → Users ውስጥ ሲያጸድቁት ወዲያውኑ መግባት ይችላሉ።'
             );
           } else {
             setErrorMessage(error.message);
@@ -220,6 +248,17 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
             </div>
           )}
 
+          {mode === 'reset' && (
+            <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700">
+              <p className="font-semibold text-slate-900">የይለፍ ቃል ዳግም ማስጀመሪያ (Reset Password)</p>
+              <p className="mt-1 leading-relaxed text-slate-600">
+                ለግል ኢሜይልዎ መቀየሪያ ሊንክ እንዲላክ ከታች ኢሜይልዎን ያስገቡ። የክፍል ፖርታል (
+                <code className="font-mono">@rehobot.church</code>) ከሆነ ግን ዋና መጋቢው በ«የፖርታል
+                መግቢያዎች» ውስጥ አዲስ ፓስወርድ መስጠት ይችላል።
+              </p>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'login' && loginMethod === 'department' ? (
               <div>
@@ -248,9 +287,11 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
                   </select>
                 </div>
                 {selectedDeptMeta && (
-                  <p className="mt-1.5 text-[11px] text-slate-500">
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
                     የክፍሉ ፖርታል ኢሜይል፦{' '}
                     <code className="font-mono text-slate-700">{selectedDeptMeta.portalEmail}</code>
+                    <br />
+                    የግል ኢሜይል (Gmail ወዘተ) ከተመደበልዎት በ«ዋና መጋቢ / በኢሜይል» ይግቡ።
                   </p>
                 )}
               </div>
@@ -278,39 +319,56 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
               </div>
             )}
 
-            <div>
-              <label
-                htmlFor="auth-password"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
-              >
-                የይለፍ ቃል (Password)
-              </label>
-              <div className="relative">
-                <Lock
-                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  id="auth-password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  minLength={6}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="ቢያንስ 6 ፊደላት / Min 6 chars"
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pr-10 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+            {mode !== 'reset' && (
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="auth-password"
+                    className="block text-sm font-medium text-slate-700"
+                  >
+                    የይለፍ ቃል (Password)
+                  </label>
+                  {mode === 'login' && loginMethod === 'email' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('reset');
+                        setErrorMessage(null);
+                        setSuccessMessage(null);
+                      }}
+                      className="text-xs font-medium text-rose-900 hover:underline"
+                    >
+                      የይለፍ ቃል ረሳሁ?
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Lock
+                    className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="auth-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="ቢያንስ 6 ፊደላት / Min 6 chars"
+                    className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pr-10 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {mode === 'signup' && (
               <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">
@@ -344,12 +402,28 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
             >
               {loading
                 ? 'በመጠበቅ ላይ... (Please wait)'
-                : mode === 'login'
-                  ? loginMethod === 'department'
-                    ? 'ወደ ክፍሉ ፖርታል ይግቡ'
-                    : 'ወደ ዳታቤዝ ይግቡ (Sign In)'
-                  : 'መለያ ይፍጠሩ (Create Account)'}
+                : mode === 'reset'
+                  ? 'መቀየሪያ ሊንክ ላክ (Send Reset Link)'
+                  : mode === 'login'
+                    ? loginMethod === 'department'
+                      ? 'ወደ ክፍሉ ፖርታል ይግቡ'
+                      : 'ወደ ዳታቤዝ ይግቡ (Sign In)'
+                    : 'መለያ ይፍጠሩ (Create Account)'}
             </button>
+
+            {mode === 'reset' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('login');
+                  setErrorMessage(null);
+                  setSuccessMessage(null);
+                }}
+                className="w-full text-center text-xs font-medium text-slate-600 hover:text-slate-900 hover:underline"
+              >
+                ወደ መግቢያ ተመለስ (Back to Sign In)
+              </button>
+            )}
           </form>
         </div>
 
