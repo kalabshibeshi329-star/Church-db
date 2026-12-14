@@ -83,11 +83,11 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
             setErrorMessage(
               loginMethod === 'department'
                 ? `ለ${selectedDeptMeta?.label ?? 'ክፍሉ'} (${effectiveEmail}) የገባው የይለፍ ቃል ትክክል አይደለም። ዋና መጋቢው በ«የፖርታል መግቢያዎች» አዲስ ፓስወርድ መስጠት ይችላል፤ የግል ኢሜይል ከተሰጠዎት ደግሞ በ«ዋና መጋቢ / በኢሜይል» ይግቡ።`
-                : 'የገባው Email ወይም Password ትክክል አይደለም። አዲስ ፓስወርድ ካስቀመጡ እንደገና ይፈትሹ ወይም «የይለፍ ቃል ረሳሁ?» ይጠቀሙ።'
+                : 'የገባው Email ወይም Password ትክክል አይደለም (Invalid login credentials)። ከዚህ በፊት የተመዘገቡበትን የይለፍ ቃል ያረጋግጡ ወይም «የይለፍ ቃል ረሳሁ?» ይጠቀሙ።'
             );
           } else if (error.message.toLowerCase().includes('email not confirmed')) {
             setErrorMessage(
-              'ኢሜይልዎ ገና አልተረጋገጠም። ዋና መጋቢው በ«የፖርታል መግቢያዎች» አስተካክሎ የይለፍ ቃል ሲያስቀምጥ ወይም በSupabase Authentication → Users ውስጥ ሲያጸድቁት ወዲያውኑ መግባት ይችላሉ።'
+              'ኢሜይልዎ ገና አልተረጋገጠም (Email not confirmed)። በSupabase Dashboard → Authentication → Users ውስጥ «Confirm user» ያድርጉ ወይም የኢሜይል ማረጋገጫ ሊንኩን ይጫኑ።'
             );
           } else {
             setErrorMessage(error.message);
@@ -100,15 +100,27 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
         });
         if (error) {
           setErrorMessage(error.message);
+        } else if (
+          data.user &&
+          Array.isArray(data.user.identities) &&
+          data.user.identities.length === 0
+        ) {
+          setErrorMessage(
+            `ይህ ኢሜይል (${effectiveEmail}) ቀድሞውኑ በSupabase ውስጥ ተመዝግቧል። እባክዎ በቀድሞው የይለፍ ቃል ይግቡ ወይም «የይለፍ ቃል ረሳሁ?» የሚለውን ይጠቀሙ።`
+          );
+          setMode('login');
         } else if (data.session === null) {
           setSuccessMessage(
-            'መለያው ተፈጥሯል! እባክዎ የEmail መልዕክትዎን በማረጋገጥ ወይም በአስተዳዳሪ በማጽደቅ ይግቡ።'
+            'መለያው ተፈጥሯል! እባክዎ የEmail መልዕክትዎን በማረጋገጥ ወይም በSupabase Authentication → Users ውስጥ በማጽደቅ ይግቡ።'
           );
           setMode('login');
         }
       }
-    } catch {
-      setErrorMessage('ከዳታቤዙ ጋር መገናኘት አልተቻለም። እባክዎ ኢንተርኔትዎን ያረጋግጡ።');
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
+      setErrorMessage(
+        `ከSupabase ዳታቤዝ ጋር መገናኘት አልተቻለም${detail}። እባክዎ VITE_SUPABASE_URL ትክክል መሆኑን እና ኢንተርኔትዎን ያረጋግጡ።`
+      );
     } finally {
       setLoading(false);
     }

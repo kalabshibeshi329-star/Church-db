@@ -114,7 +114,8 @@ export function SetupGuideModal({ isOpen, onClose, isConfigured }: SetupGuideMod
             </h3>
             <p>
               ከSupabase <strong>Project Settings → API</strong> ክፍል URL እና Anon Key ወስደው በVercel
-              Environment Variables (ወይም በኮምፒውተርዎ <code>.env</code> ፋይል) ውስጥ ያስቀምጡ፦
+              Environment Variables (ወይም በኮምፒውተርዎ <code>.env</code> ፋይል) ውስጥ ያስቀምጡ። በVercel
+              ላይ Environment Variables ከቀየሩ በኋላ <strong>Redeploy</strong> ማድረግን አይርሱ።
             </p>
             <div className="relative overflow-hidden rounded-lg border border-slate-200 bg-slate-900">
               <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2 text-xs text-slate-300">
@@ -145,11 +146,15 @@ export function SetupGuideModal({ isOpen, onClose, isConfigured }: SetupGuideMod
 
           <section className="space-y-1.5">
             <h3 className="text-base font-semibold text-slate-900">
-              3. የመግቢያ (Admin Login) ተጠቃሚ መፍጠር
+              3. የመግቢያ (Admin Login) ተጠቃሚ መፍጠር እና Vercel URL ማስተካከል
             </h3>
             <p>
-              በSupabase <strong>Authentication → Users → Add user</strong> በመጠቀም የቤተክርስትያን
-              ጸሐፊ/አስተዳዳሪ Email እና Password ይፍጠሩ ወይም በመግቢያ ገጹ ላይ «አዲስ መለያ ፍጠር» ይጠቀሙ።
+              በSupabase <strong>Authentication → Users → Add user</strong> (ወይም በመግቢያ ገጹ «ተመዝገብ»)
+              መለያ ይፍጠሩ። ለVercel የይለፍ ቃል ማስተካከያ ሊንክ እንዲሰራ በSupabase{' '}
+              <strong>Authentication → URL Configuration</strong> ውስጥ የVercel አድራሻዎን በ{' '}
+              <strong>Site URL</strong> እና <strong>Redirect URLs</strong> ያክሉ። በኢሜይል ማረጋገጫ
+              እንዳይታገዱ በ<strong>Authentication → Providers → Email</strong> ውስጥ{' '}
+              <strong>Confirm email</strong> ማጥፋት ወይም ተጠቃሚውን በUsers ዝርዝር ማጽደቅ ይችላሉ።
             </p>
           </section>
         </div>

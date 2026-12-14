@@ -200,17 +200,20 @@ export default function App() {
         return;
       }
 
-      if (linkedData) {
-        const account = linkedData as PortalAccount;
-        setPortalAccount(account);
-        if (account.role === 'department_leader') {
+      const linkedAccount = linkedData as PortalAccount | null;
+      if (linkedAccount && linkedAccount.id) {
+        setPortalAccount(linkedAccount);
+        if (linkedAccount.role === 'department_leader') {
           setActiveTab('deptReports');
         }
         return;
       }
 
       // No linked account yet — check if any senior pastor exists
-      const { data: hasSenior } = await supabase.rpc('portal_has_senior_pastor');
+      const { data: hasSenior, error: seniorCheckErr } = await supabase.rpc('portal_has_senior_pastor');
+      if (seniorCheckErr) {
+        setPortalLookupError(`የዋና መጋቢ ሁኔታን ማረጋገጥ አልተቻለም፦ ${seniorCheckErr.message}`);
+      }
       setHasSeniorPastor(Boolean(hasSenior));
       setPortalAccount(null);
     } catch {
@@ -243,7 +246,12 @@ export default function App() {
         setPortalLookupError(error.message);
         return;
       }
-      setPortalAccount(data as PortalAccount);
+      const claimed = data as PortalAccount | null;
+      if (!claimed || !claimed.id) {
+        setPortalLookupError('የዋና መጋቢ ፈቃድን ማግኘት አልተቻለም።');
+        return;
+      }
+      setPortalAccount(claimed);
       showToast('የዋና መጋቢ (Senior Pastor) ፖርታል በተሳካ ሁኔታ ተረክበዋል!');
     } catch {
       setPortalLookupError('የዋና መጋቢ ፈቃድን ማግኘት አልተቻለም።');
@@ -1033,7 +1041,7 @@ export default function App() {
                 </button>
               </div>
             </div>
-          ) : portalAccount && !portalAccount.is_active ? (
+          ) : portalAccount?.id && !portalAccount.is_active ? (
             <div className="space-y-4 text-sm text-slate-700">
               <p className="leading-relaxed text-red-800">
                 የዚህ ፖርታል መግቢያ ፈቃድ በዋና መጋቢው ታግዷል። እባክዎ ዋና መጋቢውን ያነጋግሩ።

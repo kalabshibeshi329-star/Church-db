@@ -1,11 +1,17 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-const rawSupabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
-const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ?? '';
+function cleanEnvValue(value: string | undefined): string {
+  return (value ?? '').trim().replace(/^['"]+|['"]+$/g, '').trim();
+}
+
+const rawSupabaseUrl = cleanEnvValue(import.meta.env.VITE_SUPABASE_URL as string | undefined);
+const supabaseAnonKey = cleanEnvValue(import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined);
 
 function normalizeSupabaseOrigin(value: string): string {
+  if (!value) return '';
+  const withScheme = /^https?:\/\//i.test(value) ? value : `https://${value}`;
   try {
-    const parsed = new URL(value);
+    const parsed = new URL(withScheme);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
       return parsed.origin;
     }
