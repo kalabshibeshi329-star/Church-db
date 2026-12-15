@@ -49,6 +49,37 @@ type ActiveTab =
   | 'reports'
   | 'portalAccess';
 
+function formatSupabaseTableError(
+  tableName: string,
+  error: { code?: string; message: string }
+): string {
+  const msg = error.message || '';
+  const code = error.code || '';
+  const isMissingTable =
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    /does not exist|Could not find the table/i.test(msg);
+
+  if (isMissingTable) {
+    return `የ"${tableName}" ሠንጠረዥ በSupabase ውስጥ ገና አልተፈጠረም። ከላይ «SQL & Vercel መመሪያ» የሚለውን ከፍተው የSQL ኮዱን በSupabase SQL Editor ውስጥ Run ያድርጉ።`;
+  }
+
+  const isMissingColumn =
+    code === '42703' ||
+    code === 'PGRST204' ||
+    /Could not find the .* column|column .* does not exist/i.test(msg);
+
+  if (isMissingColumn) {
+    return `የ"${tableName}" ሠንጠረዥ አዲሶቹ አምዶች በSupabase ውስጥ ገና አልተጨመሩም። እባክዎ «SQL & Vercel መመሪያ» ውስጥ ያለውን የተዘመነውን SQL ኮድ Run ያድርጉ። (${msg})`;
+  }
+
+  if (code === '42501' || /permission denied|row-level security/i.test(msg)) {
+    return `በ"${tableName}" ሠንጠረዥ ላይ የፈቃድ ችግር (RLS) ተፈጥሯል። የተዘመነውን SQL Run ያድርጉ። (${msg})`;
+  }
+
+  return `ዳታውን ማምጣት/ማስቀመጥ አልተቻለም፦ ${code ? `[${code}] ` : ''}${msg}`;
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authChecking, setAuthChecking] = useState<boolean>(isSupabaseConfigured);
@@ -273,17 +304,7 @@ export default function App() {
         .order('created_at', { ascending: false });
 
       if (error) {
-        if (error.code === '42703' || error.message.includes('salvation_date')) {
-          setMembersError(
-            'አዲሶቹ አምዶች (salvation_date, water_baptism_date) በSupabase ውስጥ ገና አልተጨመሩም። እባክዎ የSQL መመሪያውን ከፍተው ያስኪዱ።'
-          );
-        } else if (error.message.includes('members') || error.code === '42P01') {
-          setMembersError(
-            'የ"members" ሠንጠረዥ በSupabase ውስጥ ገና አልተፈጠረም። እባክዎ የSQL መመሪያውን ከፍተው ያስኪዱ።'
-          );
-        } else {
-          setMembersError(`ዳታውን ማምጣት አልተቻለም፦ ${error.message}`);
-        }
+        setMembersError(formatSupabaseTableError('members', error));
         return;
       }
       setMembers((data as ChurchMember[]) ?? []);
@@ -308,11 +329,7 @@ export default function App() {
         .order('created_at', { ascending: false });
 
       if (error) {
-        setRosterError(
-          error.message.includes('department_roster') || error.code === '42P01'
-            ? 'የ"department_roster" ሠንጠረዥ በSupabase ውስጥ ገና አልተፈጠረም። እባክዎ የSQL መመሪያውን ከፍተው ያስኪዱ።'
-            : `መረጃውን ማምጣት አልተቻለም፦ ${error.message}`
-        );
+        setRosterError(formatSupabaseTableError('department_roster', error));
         return;
       }
       setRoster((data as DepartmentRosterEntry[]) ?? []);
@@ -336,17 +353,7 @@ export default function App() {
         .order('report_date', { ascending: false });
 
       if (error) {
-        if (error.code === '42703' || error.message.includes('performance_score')) {
-          setDeptReportsError(
-            'አዲሶቹ የአፈጻጸም ሪፖርት አምዶች በSupabase ውስጥ ገና አልተጨመሩም። እባክዎ "SQL እና Vercel መመሪያ" ውስጥ ያለውን የSQL ማሻሻያ ኮድ ያስኪዱ።'
-          );
-        } else if (error.message.includes('department_reports') || error.code === '42P01') {
-          setDeptReportsError(
-            'የ"department_reports" ሠንጠረዥ በSupabase ውስጥ ገና አልተፈጠረም። እባክዎ የSQL መመሪያውን ከፍተው ያስኪዱ።'
-          );
-        } else {
-          setDeptReportsError(`ሪፖርቶችን ማምጣት አልተቻለም፦ ${error.message}`);
-        }
+        setDeptReportsError(formatSupabaseTableError('department_reports', error));
         return;
       }
       setDeptReports((data as DepartmentReport[]) ?? []);
@@ -372,11 +379,7 @@ export default function App() {
         .order('created_at', { ascending: false });
 
       if (error) {
-        setMinistersError(
-          error.message.includes('ministers') || error.code === '42P01'
-            ? 'የ"ministers" ሠንጠረዥ በSupabase ውስጥ ገና አልተፈጠረም። እባክዎ የSQL መመሪያውን ከፍተው ያስኪዱ።'
-            : `የአገልጋዮች መረጃ ማምጣት አልተቻለም፦ ${error.message}`
-        );
+        setMinistersError(formatSupabaseTableError('ministers', error));
         return;
       }
       setMinisters((data as MinisterRecord[]) ?? []);
@@ -493,7 +496,7 @@ export default function App() {
           'id, full_name, phone, address, gender, age_group, department, salvation_date, water_baptism_date, notes, created_at'
         )
         .single();
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(formatSupabaseTableError('members', error));
       const updated = data as ChurchMember;
       setMembers((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
       showToast('የምዕመኑ መረጃ በተሳካ ሁኔታ ተስተካክሏል።');
@@ -505,7 +508,7 @@ export default function App() {
           'id, full_name, phone, address, gender, age_group, department, salvation_date, water_baptism_date, notes, created_at'
         )
         .single();
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(formatSupabaseTableError('members', error));
       setMembers((prev) => [data as ChurchMember, ...prev]);
       showToast('አዲስ ምዕመን በተሳካ ሁኔታ ተመዝግቧል።');
     }
@@ -562,7 +565,7 @@ export default function App() {
           'id, full_name, phone, department, role_title, is_leader, joined_date, notes, created_at'
         )
         .single();
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(formatSupabaseTableError('department_roster', error));
       const updated = data as DepartmentRosterEntry;
       setRoster((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
       showToast('የክፍሉ አባል/ተጠሪ መረጃ ተስተካክሏል።');
@@ -574,7 +577,7 @@ export default function App() {
           'id, full_name, phone, department, role_title, is_leader, joined_date, notes, created_at'
         )
         .single();
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(formatSupabaseTableError('department_roster', error));
       setRoster((prev) => [data as DepartmentRosterEntry, ...prev]);
       showToast('አዲስ የክፍል ተጠሪ/አባል ተመዝግቧል።');
     }
@@ -630,7 +633,7 @@ export default function App() {
           'id, department, report_frequency, report_period, report_date, submitted_by, submitter_phone, participants_count, programs_held_count, new_souls_or_members_count, performance_score, planned_activities, activities_summary, pending_activities, budget_and_resources_note, challenges_and_requests, next_period_plan, leadership_feedback, status, created_at'
         )
         .single();
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(formatSupabaseTableError('department_reports', error));
       const updated = data as DepartmentReport;
       setDeptReports((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
       showToast('የክፍሉ የአፈጻጸም ሪፖርት ተስተካክሏል።');
@@ -642,7 +645,7 @@ export default function App() {
           'id, department, report_frequency, report_period, report_date, submitted_by, submitter_phone, participants_count, programs_held_count, new_souls_or_members_count, performance_score, planned_activities, activities_summary, pending_activities, budget_and_resources_note, challenges_and_requests, next_period_plan, leadership_feedback, status, created_at'
         )
         .single();
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(formatSupabaseTableError('department_reports', error));
       setDeptReports((prev) => [data as DepartmentReport, ...prev]);
       showToast('የአገልግሎት ዘርፍ የአፈጻጸም ሪፖርት በተሳካ ሁኔታ ቀርቧል።');
     }
@@ -700,7 +703,7 @@ export default function App() {
           'id, full_name, phone, address, gender, minister_category, ministry_sector, occupation_or_support, application_status, start_or_application_date, training_or_spiritual_note, notes, created_at'
         )
         .single();
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(formatSupabaseTableError('ministers', error));
       const updated = data as MinisterRecord;
       setMinisters((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
       showToast('የአገልጋዩ መረጃ ተስተካክሏል።');
@@ -712,7 +715,7 @@ export default function App() {
           'id, full_name, phone, address, gender, minister_category, ministry_sector, occupation_or_support, application_status, start_or_application_date, training_or_spiritual_note, notes, created_at'
         )
         .single();
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(formatSupabaseTableError('ministers', error));
       setMinisters((prev) => [data as MinisterRecord, ...prev]);
       showToast('አዲስ የአገልጋይ መረጃ በተሳካ ሁኔታ ተመዝግቧል።');
     }

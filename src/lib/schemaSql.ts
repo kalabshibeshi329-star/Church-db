@@ -176,6 +176,7 @@ begin
 end;
 $$;
 
+drop function if exists public.admin_set_portal_password(text, text);
 create or replace function public.admin_set_portal_password(p_email text, p_password text)
 returns uuid
 language plpgsql
@@ -206,7 +207,69 @@ begin
   returning id into v_uid;
 
   if v_uid is null then
-    return null;
+    begin
+      v_uid := gen_random_uuid();
+      insert into auth.users (
+        instance_id,
+        id,
+        aud,
+        role,
+        email,
+        encrypted_password,
+        email_confirmed_at,
+        confirmation_token,
+        recovery_token,
+        email_change_token_new,
+        email_change,
+        raw_app_meta_data,
+        raw_user_meta_data,
+        created_at,
+        updated_at
+      ) values (
+        '00000000-0000-0000-0000-000000000000',
+        v_uid,
+        'authenticated',
+        'authenticated',
+        v_email,
+        crypt(p_password, gen_salt('bf')),
+        now(),
+        '',
+        '',
+        '',
+        '',
+        '{"provider":"email","providers":["email"]}'::jsonb,
+        '{}'::jsonb,
+        now(),
+        now()
+      );
+
+      insert into auth.identities (
+        id,
+        user_id,
+        provider_id,
+        identity_data,
+        provider,
+        last_sign_in_at,
+        created_at,
+        updated_at
+      ) values (
+        gen_random_uuid(),
+        v_uid,
+        v_uid::text,
+        jsonb_build_object(
+          'sub', v_uid::text,
+          'email', v_email,
+          'email_verified', true,
+          'phone_verified', false
+        ),
+        'email',
+        now(),
+        now(),
+        now()
+      );
+    exception when others then
+      return null;
+    end;
   end if;
 
   update public.portal_accounts
@@ -266,6 +329,8 @@ create table if not exists public.members (
 
 alter table public.members add column if not exists salvation_date text not null default '';
 alter table public.members add column if not exists water_baptism_date text not null default '';
+alter table public.members add column if not exists updated_at timestamptz not null default now();
+alter table public.members add column if not exists created_by uuid references auth.users (id) on delete set null default auth.uid();
 
 create index if not exists idx_members_full_name on public.members using btree (full_name);
 create index if not exists idx_members_phone on public.members using btree (phone);
@@ -412,6 +477,8 @@ alter table public.department_reports add column if not exists pending_activitie
 alter table public.department_reports add column if not exists budget_and_resources_note text not null default '';
 alter table public.department_reports add column if not exists next_period_plan text not null default '';
 alter table public.department_reports add column if not exists leadership_feedback text not null default '';
+alter table public.department_reports add column if not exists updated_at timestamptz not null default now();
+alter table public.department_reports add column if not exists created_by uuid references auth.users (id) on delete set null default auth.uid();
 
 create index if not exists idx_department_reports_dept on public.department_reports using btree (department);
 create index if not exists idx_department_reports_date on public.department_reports using btree (report_date desc);
@@ -496,4 +563,6 @@ drop policy if exists "Senior pastor manages ministers" on public.ministers;
 create policy "Senior pastor manages ministers"
   on public.ministers for all to authenticated
   using (public.is_senior_pastor())
-  with check (public.is_senior_pastor());`;
+  with check (public.is_senior_pastor());
+
+notify pgrst, 'reload schema';`;
