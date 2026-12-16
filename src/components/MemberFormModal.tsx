@@ -4,8 +4,8 @@ import {
   AGE_GROUP_OPTIONS,
   type ChurchMember,
   type ChurchMemberInput,
+  EDUCATION_LEVEL_OPTIONS,
   GENDER_OPTIONS,
-  MINISTRY_DEPARTMENTS,
 } from '../types/member';
 
 interface MemberFormModalProps {
@@ -22,7 +22,8 @@ const DEFAULT_FORM: ChurchMemberInput = {
   address: '',
   gender: 'ወንድ',
   age_group: AGE_GROUP_OPTIONS[2].value,
-  department: MINISTRY_DEPARTMENTS[0].value,
+  education_level: '',
+  department: 'ሌላ / ምዕመን',
   salvation_date: '',
   water_baptism_date: '',
   notes: '',
@@ -49,7 +50,8 @@ export function MemberFormModal({
         address: initialMember.address ?? '',
         gender: initialMember.gender,
         age_group: initialMember.age_group,
-        department: lockedDepartment ?? initialMember.department,
+        education_level: initialMember.education_level ?? '',
+        department: lockedDepartment ?? initialMember.department ?? DEFAULT_FORM.department,
         salvation_date: initialMember.salvation_date ?? '',
         water_baptism_date: initialMember.water_baptism_date ?? '',
         notes: initialMember.notes ?? '',
@@ -244,23 +246,27 @@ export function MemberFormModal({
 
               <div>
                 <label
-                  htmlFor="member-department"
+                  htmlFor="member-education-level"
                   className="mb-1.5 block text-sm font-medium text-slate-700"
                 >
-                  የአገልግሎት ክፍል (Department)
+                  የትምህርት ደረጃ (Education Level)
                 </label>
                 <select
-                  id="member-department"
-                  value={lockedDepartment ?? form.department}
-                  disabled={Boolean(lockedDepartment)}
-                  onChange={(e) => setForm({ ...form, department: e.target.value })}
-                  className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none disabled:bg-slate-100"
+                  id="member-education-level"
+                  value={form.education_level}
+                  onChange={(e) => setForm({ ...form, education_level: e.target.value })}
+                  className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
                 >
-                  {MINISTRY_DEPARTMENTS.map((dept) => (
-                    <option key={dept.value} value={dept.value}>
-                      {dept.label}
+                  <option value="">ይምረጡ / አልተገለጸም</option>
+                  {EDUCATION_LEVEL_OPTIONS.map((edu) => (
+                    <option key={edu.value} value={edu.value}>
+                      {edu.label}
                     </option>
                   ))}
+                  {form.education_level &&
+                    !EDUCATION_LEVEL_OPTIONS.some((e) => e.value === form.education_level) && (
+                      <option value={form.education_level}>{form.education_level}</option>
+                    )}
                 </select>
               </div>
             </div>

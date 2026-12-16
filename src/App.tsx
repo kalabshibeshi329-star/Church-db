@@ -4,6 +4,7 @@ import {
   Briefcase,
   ClipboardList,
   Database,
+  GraduationCap,
   KeyRound,
   LogOut,
   Menu,
@@ -19,6 +20,7 @@ import { AuthScreen } from './components/AuthScreen';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { DepartmentReportsSection } from './components/DepartmentReportsSection';
 import { DepartmentRosterSection } from './components/DepartmentRosterSection';
+import { DiscipleshipTrackerSection } from './components/DiscipleshipTrackerSection';
 import { MemberDetailModal } from './components/MemberDetailModal';
 import { MemberDirectory } from './components/MemberDirectory';
 import { MemberFormModal } from './components/MemberFormModal';
@@ -34,6 +36,10 @@ import {
   type DepartmentReportInput,
   type DepartmentRosterEntry,
   type DepartmentRosterInput,
+  type DiscipleshipGroup,
+  type DiscipleshipGroupInput,
+  type DiscipleshipStudent,
+  type DiscipleshipStudentInput,
   type MinisterInput,
   type MinisterRecord,
   MINISTRY_DEPARTMENTS,
@@ -43,6 +49,7 @@ import {
 
 type ActiveTab =
   | 'directory'
+  | 'discipleship'
   | 'deptRoster'
   | 'deptReports'
   | 'ministers'
@@ -124,9 +131,18 @@ export default function App() {
   const [loadingMinisters, setLoadingMinisters] = useState(false);
   const [ministersError, setMinistersError] = useState<string | null>(null);
 
+  // 5. Salvation & Discipleship Tracker state
+  const [discipleshipGroups, setDiscipleshipGroups] = useState<DiscipleshipGroup[]>([]);
+  const [loadingGroups, setLoadingGroups] = useState(false);
+  const [groupsError, setGroupsError] = useState<string | null>(null);
+  const [discipleshipStudents, setDiscipleshipStudents] = useState<DiscipleshipStudent[]>([]);
+  const [loadingStudents, setLoadingStudents] = useState(false);
+  const [studentsError, setStudentsError] = useState<string | null>(null);
+
   // Member directory filters
   const [searchQuery, setSearchQuery] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('all');
+  const [educationFilter, setEducationFilter] = useState('all');
   const [genderFilter, setGenderFilter] = useState('all');
   const [ageGroupFilter, setAgeGroupFilter] = useState('all');
 
@@ -299,7 +315,7 @@ export default function App() {
       const { data, error } = await supabase
         .from('members')
         .select(
-          'id, full_name, phone, address, gender, age_group, department, salvation_date, water_baptism_date, notes, created_at'
+          'id, full_name, phone, address, gender, age_group, education_level, department, salvation_date, water_baptism_date, notes, created_at'
         )
         .order('created_at', { ascending: false });
 
@@ -415,11 +431,61 @@ export default function App() {
     }
   }, [session, portalAccount]);
 
+  const fetchDiscipleshipGroups = useCallback(async () => {
+    if (!supabase || !session || !portalAccount?.is_active) return;
+    setLoadingGroups(true);
+    setGroupsError(null);
+    try {
+      const { data, error } = await supabase
+        .from('discipleship_groups')
+        .select(
+          'id, program_type, group_name, teacher_name, teacher_phone, department, schedule, start_date, manual_student_count, status, notes, created_at'
+        )
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        setGroupsError(formatSupabaseTableError('discipleship_groups', error));
+        return;
+      }
+      setDiscipleshipGroups((data as DiscipleshipGroup[]) ?? []);
+    } catch {
+      setGroupsError('ከSupabase ዳታቤዝ ጋር መገናኘት አልተቻለም።');
+    } finally {
+      setLoadingGroups(false);
+    }
+  }, [session, portalAccount]);
+
+  const fetchDiscipleshipStudents = useCallback(async () => {
+    if (!supabase || !session || !portalAccount?.is_active) return;
+    setLoadingStudents(true);
+    setStudentsError(null);
+    try {
+      const { data, error } = await supabase
+        .from('discipleship_students')
+        .select(
+          'id, group_id, full_name, phone, gender, enrolled_date, lesson_progress, status, notes, created_at'
+        )
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        setStudentsError(formatSupabaseTableError('discipleship_students', error));
+        return;
+      }
+      setDiscipleshipStudents((data as DiscipleshipStudent[]) ?? []);
+    } catch {
+      setStudentsError('ከSupabase ዳታቤዝ ጋር መገናኘት አልተቻለም።');
+    } finally {
+      setLoadingStudents(false);
+    }
+  }, [session, portalAccount]);
+
   useEffect(() => {
     if (session && portalAccount?.is_active) {
       fetchMembers();
       fetchRoster();
       fetchDeptReports();
+      fetchDiscipleshipGroups();
+      fetchDiscipleshipStudents();
       if (portalAccount.role === 'senior_pastor') {
         fetchMinisters();
         fetchPortalAccounts();
@@ -431,6 +497,8 @@ export default function App() {
       setMembers([]);
       setRoster([]);
       setDeptReports([]);
+      setDiscipleshipGroups([]);
+      setDiscipleshipStudents([]);
       setMinisters([]);
       setPortalAccounts([]);
     }
@@ -441,6 +509,8 @@ export default function App() {
     fetchMembers,
     fetchRoster,
     fetchDeptReports,
+    fetchDiscipleshipGroups,
+    fetchDiscipleshipStudents,
     fetchMinisters,
     fetchPortalAccounts,
   ]);
@@ -459,6 +529,17 @@ export default function App() {
       lockedDepartment ? deptReports.filter((r) => r.department === lockedDepartment) : deptReports,
     [deptReports, lockedDepartment]
   );
+  const visibleDiscipleshipGroups = useMemo(
+    () =>
+      lockedDepartment
+        ? discipleshipGroups.filter((g) => g.department === lockedDepartment)
+        : discipleshipGroups,
+    [discipleshipGroups, lockedDepartment]
+  );
+  const visibleDiscipleshipStudents = useMemo(() => {
+    const allowedGroupIds = new Set(visibleDiscipleshipGroups.map((g) => g.id));
+    return discipleshipStudents.filter((s) => allowedGroupIds.has(s.group_id));
+  }, [discipleshipStudents, visibleDiscipleshipGroups]);
 
   // CRUD: Members
   const handleSaveMember = async (input: ChurchMemberInput, existingId?: string) => {
@@ -493,7 +574,7 @@ export default function App() {
         .update(scopedInput)
         .eq('id', existingId)
         .select(
-          'id, full_name, phone, address, gender, age_group, department, salvation_date, water_baptism_date, notes, created_at'
+          'id, full_name, phone, address, gender, age_group, education_level, department, salvation_date, water_baptism_date, notes, created_at'
         )
         .single();
       if (error) throw new Error(formatSupabaseTableError('members', error));
@@ -505,7 +586,7 @@ export default function App() {
         .from('members')
         .insert(scopedInput)
         .select(
-          'id, full_name, phone, address, gender, age_group, department, salvation_date, water_baptism_date, notes, created_at'
+          'id, full_name, phone, address, gender, age_group, education_level, department, salvation_date, water_baptism_date, notes, created_at'
         )
         .single();
       if (error) throw new Error(formatSupabaseTableError('members', error));
@@ -737,6 +818,153 @@ export default function App() {
     showToast(`የ${record.full_name} መረጃ ተሰርዟል።`);
   };
 
+  // CRUD: Salvation & Discipleship Groups & Students
+  const handleSaveDiscipleshipGroup = async (
+    input: DiscipleshipGroupInput,
+    existingId?: string
+  ) => {
+    const payload = {
+      ...input,
+      department: lockedDepartment ?? input.department,
+      start_date: input.start_date ? input.start_date : null,
+    };
+
+    if (isActivePreview) {
+      if (existingId) {
+        setDiscipleshipGroups((prev) =>
+          prev.map((g) => (g.id === existingId ? { ...g, ...payload } : g))
+        );
+        showToast('የመምህር ቡድኑ መረጃ ተስተካክሏል።');
+      } else {
+        setDiscipleshipGroups((prev) => [
+          { id: crypto.randomUUID(), ...payload, created_at: new Date().toISOString() },
+          ...prev,
+        ]);
+        showToast('አዲስ የመምህር ቡድን ተመዝግቧል።');
+      }
+      return;
+    }
+
+    if (!supabase || !session) throw new Error('እባክዎ መጀመሪያ ወደ ስርዓቱ ይግቡ።');
+
+    if (existingId) {
+      const { data, error } = await supabase
+        .from('discipleship_groups')
+        .update(payload)
+        .eq('id', existingId)
+        .select(
+          'id, program_type, group_name, teacher_name, teacher_phone, department, schedule, start_date, manual_student_count, status, notes, created_at'
+        )
+        .single();
+      if (error) throw new Error(formatSupabaseTableError('discipleship_groups', error));
+      const updated = data as DiscipleshipGroup;
+      setDiscipleshipGroups((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
+      showToast('የመምህር ቡድኑ መረጃ ተስተካክሏል።');
+    } else {
+      const { data, error } = await supabase
+        .from('discipleship_groups')
+        .insert(payload)
+        .select(
+          'id, program_type, group_name, teacher_name, teacher_phone, department, schedule, start_date, manual_student_count, status, notes, created_at'
+        )
+        .single();
+      if (error) throw new Error(formatSupabaseTableError('discipleship_groups', error));
+      setDiscipleshipGroups((prev) => [data as DiscipleshipGroup, ...prev]);
+      showToast('አዲስ የመምህር ቡድን በተሳካ ሁኔታ ተመዝግቧል።');
+    }
+  };
+
+  const handleDeleteDiscipleshipGroup = async (group: DiscipleshipGroup) => {
+    if (isActivePreview) {
+      setDiscipleshipGroups((prev) => prev.filter((g) => g.id !== group.id));
+      setDiscipleshipStudents((prev) => prev.filter((s) => s.group_id !== group.id));
+      showToast(`የ«${group.group_name}» ቡድን ተሰርዟል።`);
+      return;
+    }
+    if (!supabase) return;
+    const { error } = await supabase.from('discipleship_groups').delete().eq('id', group.id);
+    if (error) {
+      setGroupsError(`መሰረዝ አልተቻለም፦ ${error.message}`);
+      return;
+    }
+    setDiscipleshipGroups((prev) => prev.filter((g) => g.id !== group.id));
+    setDiscipleshipStudents((prev) => prev.filter((s) => s.group_id !== group.id));
+    showToast(`የ«${group.group_name}» ቡድን ተሰርዟል።`);
+  };
+
+  const handleSaveDiscipleshipStudent = async (
+    input: DiscipleshipStudentInput,
+    existingId?: string
+  ) => {
+    const payload = {
+      ...input,
+      enrolled_date: input.enrolled_date ? input.enrolled_date : null,
+    };
+
+    if (isActivePreview) {
+      if (existingId) {
+        setDiscipleshipStudents((prev) =>
+          prev.map((s) => (s.id === existingId ? { ...s, ...payload } : s))
+        );
+        showToast('የተማሪው መረጃ ተስተካክሏል።');
+      } else {
+        setDiscipleshipStudents((prev) => [
+          { id: crypto.randomUUID(), ...payload, created_at: new Date().toISOString() },
+          ...prev,
+        ]);
+        showToast('አዲስ ተማሪ በቡድኑ ውስጥ ተመዝግቧል።');
+      }
+      return;
+    }
+
+    if (!supabase || !session) throw new Error('እባክዎ መጀመሪያ ወደ ስርዓቱ ይግቡ።');
+
+    if (existingId) {
+      const { data, error } = await supabase
+        .from('discipleship_students')
+        .update(payload)
+        .eq('id', existingId)
+        .select(
+          'id, group_id, full_name, phone, gender, enrolled_date, lesson_progress, status, notes, created_at'
+        )
+        .single();
+      if (error) throw new Error(formatSupabaseTableError('discipleship_students', error));
+      const updated = data as DiscipleshipStudent;
+      setDiscipleshipStudents((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+      showToast('የተማሪው መረጃ ተስተካክሏል።');
+    } else {
+      const { data, error } = await supabase
+        .from('discipleship_students')
+        .insert(payload)
+        .select(
+          'id, group_id, full_name, phone, gender, enrolled_date, lesson_progress, status, notes, created_at'
+        )
+        .single();
+      if (error) throw new Error(formatSupabaseTableError('discipleship_students', error));
+      setDiscipleshipStudents((prev) => [data as DiscipleshipStudent, ...prev]);
+      showToast('አዲስ ተማሪ በተሳካ ሁኔታ ተመዝግቧል።');
+    }
+  };
+
+  const handleDeleteDiscipleshipStudent = async (student: DiscipleshipStudent) => {
+    if (isActivePreview) {
+      setDiscipleshipStudents((prev) => prev.filter((s) => s.id !== student.id));
+      showToast(`የ${student.full_name} መረጃ ተሰርዟል።`);
+      return;
+    }
+    if (!supabase) return;
+    const { error } = await supabase
+      .from('discipleship_students')
+      .delete()
+      .eq('id', student.id);
+    if (error) {
+      setStudentsError(`መሰረዝ አልተቻለም፦ ${error.message}`);
+      return;
+    }
+    setDiscipleshipStudents((prev) => prev.filter((s) => s.id !== student.id));
+    showToast(`የ${student.full_name} መረጃ ተሰርዟል።`);
+  };
+
   // CRUD: Portal Accounts (Senior Pastor Only)
   const applyPortalPassword = async (
     targetEmail: string,
@@ -958,6 +1186,7 @@ export default function App() {
   const handleResetFilters = () => {
     setSearchQuery('');
     setDepartmentFilter('all');
+    setEducationFilter('all');
     setGenderFilter('all');
     setAgeGroupFilter('all');
   };
@@ -1147,6 +1376,12 @@ export default function App() {
       icon: Users,
     },
     {
+      id: 'discipleship',
+      label: 'የደህንነት እና ደቀመዝሙር',
+      shortLabel: 'ደህንነት/ደቀመዝሙር',
+      icon: GraduationCap,
+    },
+    {
       id: 'deptRoster',
       label: 'የክፍል አባላት እና ተጠሪዎች',
       shortLabel: 'ተጠሪዎች እና አባላት',
@@ -1181,6 +1416,7 @@ export default function App() {
     directory: lockedDepartmentLabel
       ? `የ${lockedDepartmentLabel} — የምዕመናን ዝርዝር`
       : 'ርሆቦት ሙሉ ወንጌል — የምዕመናን ዝርዝር',
+    discipleship: 'የደህንነት እና የደቀመዝሙርነት ተማሪዎች መከታተያ',
     deptRoster: lockedDepartmentLabel
       ? `የ${lockedDepartmentLabel} — አባላት እና ተጠሪዎች`
       : 'የአገልግሎት ክፍል አባላት እና ተጠሪዎች',
@@ -1468,6 +1704,8 @@ export default function App() {
               onSearchChange={setSearchQuery}
               departmentFilter={departmentFilter}
               onDepartmentFilterChange={setDepartmentFilter}
+              educationFilter={educationFilter}
+              onEducationFilterChange={setEducationFilter}
               genderFilter={genderFilter}
               onGenderFilterChange={setGenderFilter}
               ageGroupFilter={ageGroupFilter}
@@ -1484,6 +1722,24 @@ export default function App() {
               }}
               onDelete={(member) => setDeletingMember(member)}
               onRetry={fetchMembers}
+              lockedDepartment={lockedDepartment}
+            />
+          )}
+
+          {activeTab === 'discipleship' && (
+            <DiscipleshipTrackerSection
+              groups={visibleDiscipleshipGroups}
+              students={visibleDiscipleshipStudents}
+              loading={loadingGroups || loadingStudents}
+              error={groupsError ?? studentsError}
+              onSaveGroup={handleSaveDiscipleshipGroup}
+              onDeleteGroup={handleDeleteDiscipleshipGroup}
+              onSaveStudent={handleSaveDiscipleshipStudent}
+              onDeleteStudent={handleDeleteDiscipleshipStudent}
+              onRetry={() => {
+                fetchDiscipleshipGroups();
+                fetchDiscipleshipStudents();
+              }}
               lockedDepartment={lockedDepartment}
             />
           )}

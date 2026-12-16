@@ -331,7 +331,8 @@ create table if not exists public.members (
   address text not null default '',
   gender text not null check (gender in ('ወንድ', 'ሴት')),
   age_group text not null,
-  department text not null,
+  education_level text not null default '',
+  department text not null default 'ሌላ / ምዕመን',
   salvation_date text not null default '',
   water_baptism_date text not null default '',
   notes text not null default '',
@@ -340,6 +341,8 @@ create table if not exists public.members (
   created_by uuid references auth.users (id) on delete set null default auth.uid()
 );
 
+alter table public.members add column if not exists education_level text not null default '';
+alter table public.members alter column department set default 'ሌላ / ምዕመን';
 alter table public.members add column if not exists salvation_date text not null default '';
 alter table public.members add column if not exists water_baptism_date text not null default '';
 alter table public.members add column if not exists updated_at timestamptz not null default now();
@@ -592,5 +595,156 @@ create policy "Senior pastor manages ministers"
   on public.ministers for all to authenticated
   using (public.is_senior_pastor())
   with check (public.is_senior_pastor());
+
+-- =============================================================================
+-- 5. የደህንነት እና የደቀመዝሙርነት ተማሪዎች እና የመምህራን ቡድኖች (discipleship_groups & discipleship_students)
+-- =============================================================================
+create table if not exists public.discipleship_groups (
+  id uuid primary key default gen_random_uuid(),
+  program_type text not null check (program_type in ('የደህንነት ትምህርት', 'የደቀመዝሙርነት ትምህርት')),
+  group_name text not null check (char_length(trim(group_name)) > 0),
+  teacher_name text not null check (char_length(trim(teacher_name)) > 0),
+  teacher_phone text not null default '',
+  department text not null default 'የስብከተ ወንጌል ክፍል',
+  schedule text not null default '',
+  start_date date,
+  manual_student_count integer not null default 0 check (manual_student_count >= 0),
+  status text not null default 'በመማር ላይ',
+  notes text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  created_by uuid references auth.users (id) on delete set null default auth.uid()
+);
+
+create index if not exists idx_discipleship_groups_program on public.discipleship_groups using btree (program_type);
+create index if not exists idx_discipleship_groups_dept on public.discipleship_groups using btree (department);
+
+drop trigger if exists set_discipleship_groups_updated_at on public.discipleship_groups;
+create trigger set_discipleship_groups_updated_at
+  before update on public.discipleship_groups
+  for each row execute function public.handle_updated_at();
+
+alter table public.discipleship_groups enable row level security;
+
+drop policy if exists "Portal scoped view discipleship_groups" on public.discipleship_groups;
+create policy "Portal scoped view discipleship_groups"
+  on public.discipleship_groups for select to authenticated
+  using (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  );
+
+drop policy if exists "Portal scoped insert discipleship_groups" on public.discipleship_groups;
+create policy "Portal scoped insert discipleship_groups"
+  on public.discipleship_groups for insert to authenticated
+  with check (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  );
+
+drop policy if exists "Portal scoped update discipleship_groups" on public.discipleship_groups;
+create policy "Portal scoped update discipleship_groups"
+  on public.discipleship_groups for update to authenticated
+  using (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  )
+  with check (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  );
+
+drop policy if exists "Portal scoped delete discipleship_groups" on public.discipleship_groups;
+create policy "Portal scoped delete discipleship_groups"
+  on public.discipleship_groups for delete to authenticated
+  using (
+    public.is_senior_pastor()
+    or (public.current_portal_role() = 'department_leader' and department = public.current_portal_department())
+  );
+
+create table if not exists public.discipleship_students (
+  id uuid primary key default gen_random_uuid(),
+  group_id uuid not null references public.discipleship_groups (id) on delete cascade,
+  full_name text not null check (char_length(trim(full_name)) > 0),
+  phone text not null default '',
+  gender text not null default 'ወንድ' check (gender in ('ወንድ', 'ሴት')),
+  enrolled_date date,
+  lesson_progress text not null default '',
+  status text not null default 'በመማር ላይ',
+  notes text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  created_by uuid references auth.users (id) on delete set null default auth.uid()
+);
+
+create index if not exists idx_discipleship_students_group on public.discipleship_students using btree (group_id);
+
+drop trigger if exists set_discipleship_students_updated_at on public.discipleship_students;
+create trigger set_discipleship_students_updated_at
+  before update on public.discipleship_students
+  for each row execute function public.handle_updated_at();
+
+alter table public.discipleship_students enable row level security;
+
+drop policy if exists "Portal scoped view discipleship_students" on public.discipleship_students;
+create policy "Portal scoped view discipleship_students"
+  on public.discipleship_students for select to authenticated
+  using (
+    public.is_senior_pastor()
+    or exists (
+      select 1 from public.discipleship_groups g
+      where g.id = group_id
+        and public.current_portal_role() = 'department_leader'
+        and g.department = public.current_portal_department()
+    )
+  );
+
+drop policy if exists "Portal scoped insert discipleship_students" on public.discipleship_students;
+create policy "Portal scoped insert discipleship_students"
+  on public.discipleship_students for insert to authenticated
+  with check (
+    public.is_senior_pastor()
+    or exists (
+      select 1 from public.discipleship_groups g
+      where g.id = group_id
+        and public.current_portal_role() = 'department_leader'
+        and g.department = public.current_portal_department()
+    )
+  );
+
+drop policy if exists "Portal scoped update discipleship_students" on public.discipleship_students;
+create policy "Portal scoped update discipleship_students"
+  on public.discipleship_students for update to authenticated
+  using (
+    public.is_senior_pastor()
+    or exists (
+      select 1 from public.discipleship_groups g
+      where g.id = group_id
+        and public.current_portal_role() = 'department_leader'
+        and g.department = public.current_portal_department()
+    )
+  )
+  with check (
+    public.is_senior_pastor()
+    or exists (
+      select 1 from public.discipleship_groups g
+      where g.id = group_id
+        and public.current_portal_role() = 'department_leader'
+        and g.department = public.current_portal_department()
+    )
+  );
+
+drop policy if exists "Portal scoped delete discipleship_students" on public.discipleship_students;
+create policy "Portal scoped delete discipleship_students"
+  on public.discipleship_students for delete to authenticated
+  using (
+    public.is_senior_pastor()
+    or exists (
+      select 1 from public.discipleship_groups g
+      where g.id = group_id
+        and public.current_portal_role() = 'department_leader'
+        and g.department = public.current_portal_department()
+    )
+  );
 
 notify pgrst, 'reload schema';

@@ -30,7 +30,7 @@ export function MemberDetailModal({
               {member.full_name}
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              {member.department} <span aria-hidden="true">·</span> {member.gender}{' '}
+              {member.education_level || 'የትምህርት ደረጃ አልተገለጸም'} <span aria-hidden="true">·</span> {member.gender}{' '}
               <span aria-hidden="true">·</span> {member.age_group}
             </p>
           </div>
@@ -65,8 +65,10 @@ export function MemberDetailModal({
               </dd>
             </div>
             <div className="flex items-center justify-between gap-4 py-2.5">
-              <dt className="text-slate-500">የአገልግሎት ክፍል (Department)</dt>
-              <dd className="font-medium text-slate-900">{member.department}</dd>
+              <dt className="text-slate-500">የትምህርት ደረጃ (Education Level)</dt>
+              <dd className="font-medium text-slate-900">
+                {member.education_level || 'አልተገለጸም'}
+              </dd>
             </div>
             <div className="flex items-center justify-between gap-4 py-2.5">
               <dt className="text-slate-500">ጾታ / የእድሜ ክልል</dt>

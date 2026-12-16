@@ -2,6 +2,8 @@ import type {
   ChurchMember,
   DepartmentReport,
   DepartmentRosterEntry,
+  DiscipleshipGroup,
+  DiscipleshipStudent,
   MinisterRecord,
 } from '../types/member';
 
@@ -40,7 +42,7 @@ export function exportMembersToCsv(
     'አድራሻ (Address)',
     'ጾታ (Gender)',
     'የእድሜ ክልል (Age Group)',
-    'የአገልግሎት ክፍል (Department)',
+    'የትምህርት ደረጃ (Education Level)',
     'ጌታን ያገኙበት ቀን (Salvation Date)',
     'የውሃ ጥምቀት የወሰዱበት ቀን (Water Baptism Date)',
     'ተጨማሪ ማስታወሻ (Notes)',
@@ -53,7 +55,7 @@ export function exportMembersToCsv(
     escapeCsvCell(member.address),
     escapeCsvCell(member.gender),
     escapeCsvCell(member.age_group),
-    escapeCsvCell(member.department),
+    escapeCsvCell(member.education_level),
     escapeCsvCell(member.salvation_date),
     escapeCsvCell(member.water_baptism_date),
     escapeCsvCell(member.notes),
@@ -170,6 +172,80 @@ export function exportMinistersToCsv(
     escapeCsvCell(m.training_or_spiritual_note),
     escapeCsvCell(m.notes),
   ]);
+
+  downloadCsvFile(headers, rows, filenamePrefix);
+}
+
+export function exportDiscipleshipToCsv(
+  groups: DiscipleshipGroup[],
+  students: DiscipleshipStudent[],
+  filenamePrefix = 'rehobot-salvation-discipleship'
+): void {
+  const headers = [
+    'የትምህርት ዘርፍ (Program Type)',
+    'የምድብ / ቡድን ስም (Group Name)',
+    'አስተማሪ / መምህር (Teacher)',
+    'የመምህር ስልክ (Teacher Phone)',
+    'የሚከታተል ክፍል (Department)',
+    'መርሃ ግብር / ሰዓት (Schedule)',
+    'የቡድን ሁኔታ (Group Status)',
+    'የተማሪዎች ብዛት (Student Count)',
+    'የተማሪ ስም (Student Name)',
+    'የተማሪ ስልክ (Student Phone)',
+    'ጾታ (Gender)',
+    'የትምህርት ደረጃ / ምዕራፍ (Lesson Progress)',
+    'የተማሪ ሁኔታ (Student Status)',
+    'የጀመሩበት ቀን (Enrolled Date)',
+    'ማስታወሻ (Notes)',
+  ];
+
+  const rows: string[][] = [];
+
+  for (const group of groups) {
+    const groupStudents = students.filter((s) => s.group_id === group.id);
+    const effectiveCount =
+      groupStudents.length > 0 ? groupStudents.length : group.manual_student_count;
+
+    if (groupStudents.length === 0) {
+      rows.push([
+        escapeCsvCell(group.program_type),
+        escapeCsvCell(group.group_name),
+        escapeCsvCell(group.teacher_name),
+        escapeCsvCell(group.teacher_phone),
+        escapeCsvCell(group.department),
+        escapeCsvCell(group.schedule),
+        escapeCsvCell(group.status),
+        escapeCsvCell(effectiveCount),
+        escapeCsvCell('— (በቁጥር ብቻ የተመዘገበ)'),
+        escapeCsvCell(''),
+        escapeCsvCell(''),
+        escapeCsvCell(''),
+        escapeCsvCell(''),
+        escapeCsvCell(group.start_date ?? ''),
+        escapeCsvCell(group.notes),
+      ]);
+    } else {
+      for (const student of groupStudents) {
+        rows.push([
+          escapeCsvCell(group.program_type),
+          escapeCsvCell(group.group_name),
+          escapeCsvCell(group.teacher_name),
+          escapeCsvCell(group.teacher_phone),
+          escapeCsvCell(group.department),
+          escapeCsvCell(group.schedule),
+          escapeCsvCell(group.status),
+          escapeCsvCell(effectiveCount),
+          escapeCsvCell(student.full_name),
+          escapeCsvCell(student.phone),
+          escapeCsvCell(student.gender),
+          escapeCsvCell(student.lesson_progress),
+          escapeCsvCell(student.status),
+          escapeCsvCell(student.enrolled_date ?? ''),
+          escapeCsvCell(student.notes || group.notes),
+        ]);
+      }
+    }
+  }
 
   downloadCsvFile(headers, rows, filenamePrefix);
 }

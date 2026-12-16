@@ -13,6 +13,7 @@ import { useMemo } from 'react';
 import {
   AGE_GROUP_OPTIONS,
   type ChurchMember,
+  EDUCATION_LEVEL_OPTIONS,
   GENDER_OPTIONS,
   MINISTRY_DEPARTMENTS,
 } from '../types/member';
@@ -26,6 +27,8 @@ interface MemberDirectoryProps {
   onSearchChange: (value: string) => void;
   departmentFilter: string;
   onDepartmentFilterChange: (value: string) => void;
+  educationFilter: string;
+  onEducationFilterChange: (value: string) => void;
   genderFilter: string;
   onGenderFilterChange: (value: string) => void;
   ageGroupFilter: string;
@@ -46,7 +49,8 @@ export function MemberDirectory({
   searchQuery,
   onSearchChange,
   departmentFilter,
-  onDepartmentFilterChange,
+  educationFilter,
+  onEducationFilterChange,
   genderFilter,
   onGenderFilterChange,
   ageGroupFilter,
@@ -71,16 +75,35 @@ export function MemberDirectory({
 
       const matchesDepartment =
         effectiveDepartmentFilter === 'all' || member.department === effectiveDepartmentFilter;
+      const matchesEducation =
+        educationFilter === 'all' ||
+        (educationFilter === 'unspecified'
+          ? !member.education_level
+          : member.education_level === educationFilter);
       const matchesGender = genderFilter === 'all' || member.gender === genderFilter;
       const matchesAge = ageGroupFilter === 'all' || member.age_group === ageGroupFilter;
 
-      return matchesQuery && matchesDepartment && matchesGender && matchesAge;
+      return (
+        matchesQuery &&
+        matchesDepartment &&
+        matchesEducation &&
+        matchesGender &&
+        matchesAge
+      );
     });
-  }, [members, searchQuery, effectiveDepartmentFilter, genderFilter, ageGroupFilter]);
+  }, [
+    members,
+    searchQuery,
+    effectiveDepartmentFilter,
+    educationFilter,
+    genderFilter,
+    ageGroupFilter,
+  ]);
 
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
     (!lockedDepartment && departmentFilter !== 'all') ||
+    educationFilter !== 'all' ||
     genderFilter !== 'all' ||
     ageGroupFilter !== 'all';
 
@@ -105,25 +128,20 @@ export function MemberDirectory({
           </div>
 
           <div className="lg:col-span-3">
-            {lockedDepartment ? (
-              <div className="flex min-h-[42px] items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700">
-                ክፍል፦ {MINISTRY_DEPARTMENTS.find((d) => d.value === lockedDepartment)?.label ?? lockedDepartment}
-              </div>
-            ) : (
-              <select
-                value={departmentFilter}
-                onChange={(e) => onDepartmentFilterChange(e.target.value)}
-                aria-label="በአገልግሎት ክፍል አጣራ"
-                className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
-              >
-                <option value="all">ሁሉም የአገልግሎት ክፍሎች (All Departments)</option>
-                {MINISTRY_DEPARTMENTS.map((dept) => (
-                  <option key={dept.value} value={dept.value}>
-                    {dept.label}
-                  </option>
-                ))}
-              </select>
-            )}
+            <select
+              value={educationFilter}
+              onChange={(e) => onEducationFilterChange(e.target.value)}
+              aria-label="በትምህርት ደረጃ አጣራ"
+              className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+            >
+              <option value="all">የትምህርት ደረጃ (ሁሉም)</option>
+              {EDUCATION_LEVEL_OPTIONS.map((edu) => (
+                <option key={edu.value} value={edu.value}>
+                  {edu.label}
+                </option>
+              ))}
+              <option value="unspecified">ያልተገለጸ (Unspecified)</option>
+            </select>
           </div>
 
           <div className="grid grid-cols-2 gap-3 lg:col-span-3">
@@ -170,9 +188,29 @@ export function MemberDirectory({
         </div>
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
-          <div className="tabular-nums">
-            የሚታዩ ምዕመናን፦ <strong className="text-slate-900">{filteredMembers.length}</strong> ከ{' '}
-            <strong className="text-slate-900">{members.length}</strong> አጠቃላይ
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+            <span>
+              የሚታዩ ምዕመናን፦ <strong className="text-slate-900">{filteredMembers.length}</strong> ከ{' '}
+              <strong className="text-slate-900">{members.length}</strong> አጠቃላይ
+            </span>
+            {lockedDepartment && (
+              <span>
+                · ክፍል፦{' '}
+                <strong className="text-slate-700">
+                  {MINISTRY_DEPARTMENTS.find((d) => d.value === lockedDepartment)?.label ??
+                    lockedDepartment}
+                </strong>
+              </span>
+            )}
+            {!lockedDepartment && departmentFilter !== 'all' && (
+              <span>
+                · የተመረጠ ክፍል፦{' '}
+                <strong className="text-rose-900">
+                  {MINISTRY_DEPARTMENTS.find((d) => d.value === departmentFilter)?.label ??
+                    departmentFilter}
+                </strong>
+              </span>
+            )}
           </div>
           {hasActiveFilters && (
             <button
@@ -263,7 +301,7 @@ export function MemberDirectory({
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                     <th className="px-4 py-3">ሙሉ ስም</th>
                     <th className="px-4 py-3">ስልክ ቁጥር</th>
-                    <th className="px-4 py-3">የአገልግሎት ክፍል</th>
+                    <th className="px-4 py-3">የትምህርት ደረጃ</th>
                     <th className="px-4 py-3">ጾታ / እድሜ</th>
                     <th className="px-4 py-3">አድራሻ</th>
                     <th className="px-4 py-3 text-right">እርምጃዎች</th>
@@ -288,7 +326,7 @@ export function MemberDirectory({
                         {member.phone}
                       </td>
                       <td className="px-4 py-3 text-slate-700">
-                        {member.department}
+                        {member.education_level || '—'}
                       </td>
                       <td className="px-4 py-3 text-slate-600">
                         {member.gender} <span aria-hidden="true">·</span> {member.age_group}
@@ -351,8 +389,9 @@ export function MemberDirectory({
                       {member.full_name}
                     </button>
                     <p className="mt-0.5 text-xs text-slate-500">
-                      {member.department} <span aria-hidden="true">·</span>{' '}
-                      {member.gender} <span aria-hidden="true">·</span> {member.age_group}
+                      {member.education_level || 'የትምህርት ደረጃ አልተገለጸም'}{' '}
+                      <span aria-hidden="true">·</span> {member.gender}{' '}
+                      <span aria-hidden="true">·</span> {member.age_group}
                     </p>
                   </div>
                 </div>

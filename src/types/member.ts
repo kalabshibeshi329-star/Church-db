@@ -12,6 +12,17 @@ export const AGE_GROUP_OPTIONS: { value: string; label: string; english: string 
   { value: 'አዛውንት (60+)', label: 'አዛውንት (60+)', english: 'Seniors (60+)' },
 ];
 
+export const EDUCATION_LEVEL_OPTIONS: { value: string; label: string; english: string }[] = [
+  { value: 'መሰረታዊ / ያልተማረ', label: 'መሰረታዊ / ያልተማረ', english: 'Basic / Informal' },
+  { value: 'አንደኛ ደረጃ (1-8)', label: 'አንደኛ ደረጃ (1-8)', english: 'Primary (1-8)' },
+  { value: 'ሁለተኛ ደረጃ (9-12)', label: 'ሁለተኛ ደረጃ (9-12)', english: 'Secondary (9-12)' },
+  { value: 'ቴክኒክና ሙያ / ዲፕሎማ', label: 'ቴክኒክና ሙያ / ዲፕሎማ', english: 'TVET / Diploma' },
+  { value: 'የመጀመሪያ ዲግሪ (BA/BSc)', label: 'የመጀመሪያ ዲግሪ (BA/BSc)', english: "Bachelor's Degree" },
+  { value: 'ማስተርስ / ዶክትሬት (MA/PhD)', label: 'ማስተርስ / ዶክትሬት (MA/PhD)', english: "Master's / PhD" },
+  { value: 'ተማሪ / ህጻን', label: 'ተማሪ / ህጻን', english: 'Student / Child' },
+  { value: 'ሌላ', label: 'ሌላ', english: 'Other' },
+];
+
 export interface MinistryDepartmentMeta {
   value: string;
   label: string;
@@ -138,6 +149,7 @@ export interface ChurchMember {
   address: string;
   gender: GenderOption;
   age_group: string;
+  education_level: string;
   department: string;
   salvation_date: string;
   water_baptism_date: string;
@@ -153,6 +165,7 @@ export interface ChurchMemberInput {
   address: string;
   gender: GenderOption;
   age_group: string;
+  education_level: string;
   department: string;
   salvation_date: string;
   water_baptism_date: string;
@@ -309,5 +322,94 @@ export interface MinisterInput {
   application_status: string;
   start_or_application_date: string;
   training_or_spiritual_note: string;
+  notes: string;
+}
+
+// =============================================================================
+// የደህንነት እና የደቀመዝሙርነት ተማሪዎች መከታተያ (Salvation & Discipleship Classes)
+// =============================================================================
+export type DiscipleshipProgramType = 'የደህንነት ትምህርት' | 'የደቀመዝሙርነት ትምህርት';
+
+export const DISCIPLESHIP_PROGRAM_TYPES: {
+  value: DiscipleshipProgramType;
+  label: string;
+  english: string;
+  description: string;
+}[] = [
+  {
+    value: 'የደህንነት ትምህርት',
+    label: 'የደህንነት ትምህርት (Salvation Class)',
+    english: 'Salvation Class',
+    description: 'ጌታን አዲስ ለተቀበሉ እና ለውሃ ጥምቀት ለሚዘጋጁ ተማሪዎች በየመምህራን ቡድን የሚሰጥ',
+  },
+  {
+    value: 'የደቀመዝሙርነት ትምህርት',
+    label: 'የደቀመዝሙርነት ትምህርት (Discipleship Class)',
+    english: 'Discipleship Class',
+    description: 'የክርስትና መሰረታዊ እና ጥልቅ እድገት ትምህርት ለሚማሩ ተማሪዎች በየመምህራን ቡድን የሚሰጥ',
+  },
+];
+
+export const CLASS_GROUP_STATUS_OPTIONS = [
+  'በመማር ላይ',
+  'ለጥምቀት / ለምርቃት ዝግጁ',
+  'ተጠናቋል',
+] as const;
+
+export const STUDENT_STATUS_OPTIONS = [
+  'በመማር ላይ',
+  'አጠናቋል',
+  'አቋርጧል / በእረፍት ላይ',
+] as const;
+
+export interface DiscipleshipGroup {
+  id: string;
+  program_type: DiscipleshipProgramType;
+  group_name: string;
+  teacher_name: string;
+  teacher_phone: string;
+  department: string;
+  schedule: string;
+  start_date: string | null;
+  manual_student_count: number;
+  status: string;
+  notes: string;
+  created_at: string;
+}
+
+export interface DiscipleshipGroupInput {
+  program_type: DiscipleshipProgramType;
+  group_name: string;
+  teacher_name: string;
+  teacher_phone: string;
+  department: string;
+  schedule: string;
+  start_date: string;
+  manual_student_count: number;
+  status: string;
+  notes: string;
+}
+
+export interface DiscipleshipStudent {
+  id: string;
+  group_id: string;
+  full_name: string;
+  phone: string;
+  gender: GenderOption;
+  enrolled_date: string | null;
+  lesson_progress: string;
+  status: string;
+  notes: string;
+  created_at: string;
+}
+
+export interface DiscipleshipStudentInput {
+  group_id: string;
+  full_name: string;
+  phone: string;
+  gender: GenderOption;
+  enrolled_date: string;
+  lesson_progress: string;
+  status: string;
   notes: string;
 }

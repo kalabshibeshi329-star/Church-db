@@ -5,6 +5,7 @@ import {
   type ChurchMember,
   type DepartmentReport,
   type DepartmentRosterEntry,
+  EDUCATION_LEVEL_OPTIONS,
   type MinisterRecord,
   MINISTRY_DEPARTMENTS,
 } from '../types/member';
@@ -85,6 +86,19 @@ export function MinistryReports({
       };
     });
 
+    const educationRows = EDUCATION_LEVEL_OPTIONS.map((opt) => {
+      const count = members.filter((m) => m.education_level === opt.value).length;
+      const percentage = total > 0 ? Math.round((count / total) * 100) : 0;
+      return {
+        label: opt.label,
+        english: opt.english,
+        count,
+        percentage,
+      };
+    });
+
+    const unspecifiedEduCount = members.filter((m) => !m.education_level).length;
+
     return {
       total,
       maleCount,
@@ -95,6 +109,8 @@ export function MinistryReports({
       applicantsCount,
       departmentRows,
       ageRows,
+      educationRows,
+      unspecifiedEduCount,
     };
   }, [members, roster, reports, ministers]);
 
@@ -288,6 +304,36 @@ export function MinistryReports({
                 </span>
                 <span className="font-mono-tabular text-xs font-medium text-slate-500">
                   {age.percentage}%
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Education Level Distribution */}
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
+          <h2 className="text-base font-semibold text-slate-900">
+            በትምህርት ደረጃ የምዕመናን ክፍፍል (Education Level Distribution)
+          </h2>
+          {stats.unspecifiedEduCount > 0 && (
+            <span className="font-mono-tabular text-xs text-slate-500">
+              ያልተገለጸ፦ {stats.unspecifiedEduCount}
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-1 divide-y divide-slate-100 sm:grid-cols-2 lg:grid-cols-4">
+          {stats.educationRows.map((edu) => (
+            <div key={edu.label} className="border-b border-slate-100 p-5 sm:border-r">
+              <p className="text-sm font-medium text-slate-900">{edu.label}</p>
+              <p className="mt-0.5 text-xs text-slate-500">{edu.english}</p>
+              <div className="mt-3 flex items-baseline justify-between">
+                <span className="font-mono-tabular text-2xl font-bold text-slate-900">
+                  {edu.count}
+                </span>
+                <span className="font-mono-tabular text-xs font-medium text-slate-500">
+                  {edu.percentage}%
                 </span>
               </div>
             </div>
