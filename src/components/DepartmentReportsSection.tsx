@@ -1,15 +1,18 @@
 import {
   ArrowRight,
+  Award,
   CheckCircle2,
   ClipboardList,
   Clock,
   Download,
   Eye,
   FilePlus2,
+  Layers,
   LayoutGrid,
   Pencil,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   Users,
   X,
@@ -72,6 +75,65 @@ function clampPerformanceScore(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.max(0, Math.min(100, Math.round(value)));
 }
+
+const SECTOR_THEMES = [
+  {
+    topBar: 'bg-rose-700',
+    iconBox: 'bg-rose-50 text-rose-800 border-rose-200/70',
+    scoreText: 'text-rose-800',
+    barFill: 'bg-rose-700',
+    buttonBg: 'bg-gradient-to-r from-rose-800 to-rose-900 hover:from-rose-900 hover:to-rose-950',
+  },
+  {
+    topBar: 'bg-indigo-600',
+    iconBox: 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
+    scoreText: 'text-indigo-700',
+    barFill: 'bg-indigo-600',
+    buttonBg: 'bg-gradient-to-r from-indigo-700 to-indigo-800 hover:from-indigo-800 hover:to-indigo-900',
+  },
+  {
+    topBar: 'bg-emerald-600',
+    iconBox: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+    scoreText: 'text-emerald-700',
+    barFill: 'bg-emerald-600',
+    buttonBg: 'bg-gradient-to-r from-emerald-700 to-emerald-800 hover:from-emerald-800 hover:to-emerald-900',
+  },
+  {
+    topBar: 'bg-amber-500',
+    iconBox: 'bg-amber-50 text-amber-700 border-amber-200/70',
+    scoreText: 'text-amber-700',
+    barFill: 'bg-amber-500',
+    buttonBg: 'bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800',
+  },
+  {
+    topBar: 'bg-teal-600',
+    iconBox: 'bg-teal-50 text-teal-700 border-teal-200/70',
+    scoreText: 'text-teal-700',
+    barFill: 'bg-teal-600',
+    buttonBg: 'bg-gradient-to-r from-teal-700 to-teal-800 hover:from-teal-800 hover:to-teal-900',
+  },
+  {
+    topBar: 'bg-violet-600',
+    iconBox: 'bg-violet-50 text-violet-700 border-violet-200/70',
+    scoreText: 'text-violet-700',
+    barFill: 'bg-violet-600',
+    buttonBg: 'bg-gradient-to-r from-violet-700 to-violet-800 hover:from-violet-800 hover:to-violet-900',
+  },
+  {
+    topBar: 'bg-sky-600',
+    iconBox: 'bg-sky-50 text-sky-700 border-sky-200/70',
+    scoreText: 'text-sky-700',
+    barFill: 'bg-sky-600',
+    buttonBg: 'bg-gradient-to-r from-sky-700 to-sky-800 hover:from-sky-800 hover:to-sky-900',
+  },
+  {
+    topBar: 'bg-orange-600',
+    iconBox: 'bg-orange-50 text-orange-700 border-orange-200/70',
+    scoreText: 'text-orange-700',
+    barFill: 'bg-orange-600',
+    buttonBg: 'bg-gradient-to-r from-orange-600 to-orange-700 hover:from-orange-700 hover:to-orange-800',
+  },
+];
 
 export function DepartmentReportsSection({
   reports,
@@ -313,89 +375,131 @@ export function DepartmentReportsSection({
   return (
     <div className="space-y-5">
       {/* Top KPI Summary Strip */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {lockedDepartment && activeSingleSector ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <p className="text-xs font-medium text-slate-500">
-              የክፍሉ ምዕመናን እና ተጠሪዎች
-            </p>
-            <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
-              {activeSingleSector.deptMembersCount}
-            </p>
-            <p className="font-mono-tabular mt-1 text-xs text-slate-500">
-              ተጠሪዎች፦ {activeSingleSector.deptLeadersCount}
-            </p>
+          <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+            <div className="h-1 bg-indigo-600" />
+            <div className="flex items-start justify-between gap-3 p-5">
+              <div>
+                <p className="text-xs font-medium text-slate-500">
+                  የክፍሉ ምዕመናን እና ተጠሪዎች
+                </p>
+                <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
+                  {activeSingleSector.deptMembersCount}
+                </p>
+                <p className="font-mono-tabular mt-1 text-xs font-medium text-indigo-700">
+                  ተጠሪዎች፦ {activeSingleSector.deptLeadersCount}
+                </p>
+              </div>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+                <Users className="h-5 w-5" aria-hidden="true" />
+              </div>
+            </div>
           </div>
         ) : (
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <p className="text-xs font-medium text-slate-500">
-              የአገልግሎት ዘርፎች (Sectors)
-            </p>
-            <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
-              {MINISTRY_DEPARTMENTS.length}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">ሁሉም የቤተክርስትያን ክፍሎች</p>
+          <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+            <div className="h-1 bg-indigo-600" />
+            <div className="flex items-start justify-between gap-3 p-5">
+              <div>
+                <p className="text-xs font-medium text-slate-500">
+                  የአገልግሎት ዘርፎች (Sectors)
+                </p>
+                <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
+                  {MINISTRY_DEPARTMENTS.length}
+                </p>
+                <p className="mt-1 text-xs font-medium text-indigo-700">
+                  ሁሉም የቤተክርስትያን ክፍሎች
+                </p>
+              </div>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+                <Layers className="h-5 w-5" aria-hidden="true" />
+              </div>
+            </div>
           </div>
         )}
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">
-            የቀረቡ ሪፖርቶች (Reports)
-          </p>
-          <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
-            {portalStats.totalReports}
-          </p>
-          <p className="font-mono-tabular mt-1 text-xs text-amber-700">
-            ምላሽ የሚጠብቁ፦ {portalStats.pendingReports}
-          </p>
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-amber-500" />
+          <div className="flex items-start justify-between gap-3 p-5">
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                የቀረቡ ሪፖርቶች (Reports)
+              </p>
+              <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
+                {portalStats.totalReports}
+              </p>
+              <p className="font-mono-tabular mt-1 text-xs font-medium text-amber-700">
+                ምላሽ የሚጠብቁ፦ {portalStats.pendingReports}
+              </p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+              <ClipboardList className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">
-            አማካይ የስራ አፈጻጸም (Avg Score)
-          </p>
-          <p className="font-mono-tabular mt-2 text-3xl font-bold text-rose-900">
-            {portalStats.avgPerformance}%
-          </p>
-          <p className="mt-1 text-xs text-slate-500">በቀረቡ ሪፖርቶች መሠረት</p>
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-rose-800" />
+          <div className="flex items-start justify-between gap-3 p-5">
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                አማካይ የስራ አፈጻጸም (Avg Score)
+              </p>
+              <p className="font-mono-tabular mt-2 text-3xl font-bold text-rose-900">
+                {portalStats.avgPerformance}%
+              </p>
+              <p className="mt-1 text-xs text-slate-500">በቀረቡ ሪፖርቶች መሠረት</p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-800">
+              <Award className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">
-            መርሃ ግብሮች እና አዲስ ነፍሳት
-          </p>
-          <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
-            {portalStats.totalPrograms}
-          </p>
-          <p className="font-mono-tabular mt-1 text-xs text-emerald-700">
-            አዲስ የተቀላቀሉ / ነፍሳት፦ {portalStats.totalNewSouls}
-          </p>
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-emerald-600" />
+          <div className="flex items-start justify-between gap-3 p-5">
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                መርሃ ግብሮች እና አዲስ ነፍሳት
+              </p>
+              <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
+                {portalStats.totalPrograms}
+              </p>
+              <p className="font-mono-tabular mt-1 text-xs font-medium text-emerald-700">
+                አዲስ የተቀላቀሉ / ነፍሳት፦ {portalStats.totalNewSouls}
+              </p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Portal Header / View Switcher */}
       {lockedDepartment && lockedSectorMeta ? (
-        <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-base font-bold text-slate-900 sm:text-lg">
               የ{lockedSectorMeta.label} ፖርታል ({lockedSectorMeta.english})
             </h2>
             <p className="mt-1 text-xs text-slate-600">{lockedSectorMeta.description}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => exportDepartmentReportsToCsv(filteredReports)}
               disabled={filteredReports.length === 0}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:text-sm"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-emerald-900 hover:bg-emerald-100 disabled:opacity-50 sm:text-sm"
             >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              <span>CSV አውርድ</span>
+              <Download className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+              <span>Excel (.xlsx)</span>
             </button>
             <button
               type="button"
               onClick={() => openAddModalForDepartment(lockedDepartment)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-rose-900 px-4 py-2 text-xs font-semibold whitespace-nowrap text-white hover:bg-rose-950 sm:text-sm"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-800 to-rose-900 px-4 py-2 text-xs font-semibold whitespace-nowrap text-white shadow-xs hover:from-rose-900 hover:to-rose-950 sm:text-sm"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>የስራ አፈጻጸም ሙላ</span>
@@ -403,43 +507,43 @@ export function DepartmentReportsSection({
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="inline-flex rounded-lg bg-slate-100 p-1">
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1">
             <button
               type="button"
               onClick={() => setViewMode('portal')}
-              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors sm:text-sm ${
                 viewMode === 'portal'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-white text-rose-950 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <LayoutGrid className="h-4 w-4 shrink-0 text-rose-800" aria-hidden="true" />
               <span>የአገልግሎት ዘርፎች ፖርታል ({MINISTRY_DEPARTMENTS.length})</span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode('reports')}
-              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors sm:text-sm ${
                 viewMode === 'reports'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-white text-rose-950 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <ClipboardList className="h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />
               <span>የቀረቡ ሪፖርቶች ({scopedReports.length})</span>
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => exportDepartmentReportsToCsv(filteredReports)}
               disabled={filteredReports.length === 0}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:text-sm"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-emerald-900 hover:bg-emerald-100 disabled:opacity-50 sm:text-sm"
             >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              <span>CSV አውርድ</span>
+              <Download className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+              <span>Excel (.xlsx)</span>
             </button>
             <button
               type="button"
@@ -448,7 +552,7 @@ export function DepartmentReportsSection({
                   departmentFilter !== 'all' ? departmentFilter : undefined
                 )
               }
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-rose-900 px-4 py-2 text-xs font-semibold whitespace-nowrap text-white hover:bg-rose-950 sm:text-sm"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-800 to-rose-900 px-4 py-2 text-xs font-semibold whitespace-nowrap text-white shadow-xs hover:from-rose-900 hover:to-rose-950 sm:text-sm"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>የስራ አፈጻጸም ሙላ</span>
@@ -512,106 +616,125 @@ export function DepartmentReportsSection({
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {filteredSectorCards.map((sector) => (
-              <article
-                key={sector.value}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-slate-300"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h3 className="text-base font-bold text-slate-900">
-                        {sector.label}
-                      </h3>
-                      <p className="mt-0.5 text-xs font-medium text-slate-500">
-                        {sector.english}
+            {filteredSectorCards.map((sector, idx) => {
+              const theme = SECTOR_THEMES[idx % SECTOR_THEMES.length];
+              return (
+                <article
+                  key={sector.value}
+                  className="flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs transition-all hover:border-slate-300 hover:shadow-sm"
+                >
+                  <div className={`h-1.5 w-full ${theme.topBar}`} />
+                  <div className="flex flex-1 flex-col justify-between p-5">
+                    <div>
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="flex min-w-0 items-start gap-2.5">
+                          <div
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-xs font-bold ${theme.iconBox}`}
+                            aria-hidden="true"
+                          >
+                            {sector.label.trim().charAt(0)}
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="text-base font-bold text-slate-900">
+                              {sector.label}
+                            </h3>
+                            <p className="mt-0.5 text-xs font-medium text-slate-500">
+                              {sector.english}
+                            </p>
+                          </div>
+                        </div>
+                        {sector.deptAvgScore !== null ? (
+                          <span
+                            className={`font-mono-tabular shrink-0 text-sm font-bold ${theme.scoreText}`}
+                          >
+                            {sector.deptAvgScore}%
+                          </span>
+                        ) : (
+                          <span className="shrink-0 text-xs text-slate-400">ገና አልተሞላም</span>
+                        )}
+                      </div>
+
+                      <p className="mt-3 text-xs leading-relaxed text-slate-600">
+                        {sector.description}
                       </p>
+
+                      {/* Performance bar */}
+                      <div className="mt-3.5">
+                        <div className="mb-1 flex items-center justify-between text-[11px] text-slate-500">
+                          <span>አማካይ የስራ አፈጻጸም</span>
+                          <span className={`font-mono-tabular font-semibold ${theme.scoreText}`}>
+                            {sector.deptAvgScore !== null ? `${sector.deptAvgScore}%` : '—'}
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${theme.barFill}`}
+                            style={{ width: `${sector.deptAvgScore ?? 0}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Sector metadata line */}
+                      <div className="mt-3.5 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                          <span className="font-mono-tabular inline-flex items-center gap-1">
+                            <Users className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                            ምዕመናን፦ {sector.deptMembersCount}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono-tabular">
+                            ተጠሪዎች፦ {sector.deptLeadersCount}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono-tabular">
+                            ሪፖርቶች፦ {sector.deptReportsCount}
+                          </span>
+                        </div>
+
+                        {sector.primaryLeader && (
+                          <p className="truncate text-slate-500">
+                            ዋና ተጠሪ፦{' '}
+                            <span className="font-medium text-slate-700">
+                              {sector.primaryLeader.full_name}
+                            </span>
+                          </p>
+                        )}
+
+                        <p className="text-slate-500">
+                          የመጨረሻ ሪፖርት፦{' '}
+                          {sector.latestReport ? (
+                            <span className="font-mono-tabular text-slate-700">
+                              {sector.latestReport.report_date} ({sector.latestReport.report_period})
+                            </span>
+                          ) : (
+                            <span>ገና አልቀረበም</span>
+                          )}
+                        </p>
+                      </div>
                     </div>
-                    {sector.deptAvgScore !== null ? (
-                      <span className="font-mono-tabular shrink-0 text-sm font-bold text-rose-900">
-                        {sector.deptAvgScore}%
-                      </span>
-                    ) : (
-                      <span className="shrink-0 text-xs text-slate-400">ገና አልተሞላም</span>
-                    )}
+
+                    <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3.5">
+                      <button
+                        type="button"
+                        onClick={() => openAddModalForDepartment(sector.value)}
+                        className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white shadow-2xs transition-all ${theme.buttonBg}`}
+                      >
+                        <FilePlus2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>አፈጻጸም ሙላ</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openSectorReports(sector.value)}
+                        className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        <span>ሪፖርቶች ({sector.deptReportsCount})</span>
+                        <ArrowRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
-
-                  <p className="mt-2.5 text-xs leading-relaxed text-slate-600">
-                    {sector.description}
-                  </p>
-
-                  {/* Performance bar */}
-                  <div className="mt-3">
-                    <div className="mb-1 flex items-center justify-between text-[11px] text-slate-500">
-                      <span>አማካይ የስራ አፈጻጸም</span>
-                      <span className="font-mono-tabular font-semibold text-slate-700">
-                        {sector.deptAvgScore !== null ? `${sector.deptAvgScore}%` : '—'}
-                      </span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        className="h-full rounded-full bg-rose-900 transition-all duration-300"
-                        style={{ width: `${sector.deptAvgScore ?? 0}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Sector metadata line */}
-                  <div className="mt-3.5 space-y-1 border-t border-slate-100 pt-3 text-xs text-slate-600">
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                      <span className="inline-flex items-center gap-1 font-mono-tabular">
-                        <Users className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                        ምዕመናን፦ {sector.deptMembersCount}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono-tabular">
-                        ተጠሪዎች፦ {sector.deptLeadersCount}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono-tabular">
-                        ሪፖርቶች፦ {sector.deptReportsCount}
-                      </span>
-                    </div>
-
-                    {sector.primaryLeader && (
-                      <p className="truncate text-slate-500">
-                        ዋና ተጠሪ፦ <span className="font-medium text-slate-700">{sector.primaryLeader.full_name}</span>
-                      </p>
-                    )}
-
-                    <p className="text-slate-500">
-                      የመጨረሻ ሪፖርት፦{' '}
-                      {sector.latestReport ? (
-                        <span className="font-mono-tabular text-slate-700">
-                          {sector.latestReport.report_date} ({sector.latestReport.report_period})
-                        </span>
-                      ) : (
-                        <span>ገና አልቀረበም</span>
-                      )}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3.5">
-                  <button
-                    type="button"
-                    onClick={() => openAddModalForDepartment(sector.value)}
-                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-rose-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-950"
-                  >
-                    <FilePlus2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>አፈጻጸም ሙላ</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openSectorReports(sector.value)}
-                    className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                  >
-                    <span>ሪፖርቶች ({sector.deptReportsCount})</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                  </button>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </div>
       ) : (
@@ -773,36 +896,36 @@ export function DepartmentReportsSection({
                       </div>
 
                       {/* Quantitative Mini Strip */}
-                      <div className="mt-3.5 grid grid-cols-4 gap-2 rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-center">
-                        <div>
-                          <p className="text-[11px] text-slate-500">አፈጻጸም</p>
-                          <p className="font-mono-tabular text-sm font-bold text-rose-900">
+                      <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                        <div className="rounded-lg border border-rose-100 bg-rose-50/70 p-2.5 text-center">
+                          <p className="text-[11px] font-medium text-rose-800">አፈጻጸም</p>
+                          <p className="font-mono-tabular mt-0.5 text-sm font-bold text-rose-900">
                             {score}%
                           </p>
                         </div>
-                        <div>
-                          <p className="text-[11px] text-slate-500">መርሃ ግብር</p>
-                          <p className="font-mono-tabular text-sm font-bold text-slate-900">
+                        <div className="rounded-lg border border-indigo-100 bg-indigo-50/70 p-2.5 text-center">
+                          <p className="text-[11px] font-medium text-indigo-800">መርሃ ግብር</p>
+                          <p className="font-mono-tabular mt-0.5 text-sm font-bold text-indigo-950">
                             {report.programs_held_count ?? 0}
                           </p>
                         </div>
-                        <div>
-                          <p className="text-[11px] text-slate-500">ተሳታፊ</p>
-                          <p className="font-mono-tabular text-sm font-bold text-slate-900">
+                        <div className="rounded-lg border border-sky-100 bg-sky-50/70 p-2.5 text-center">
+                          <p className="text-[11px] font-medium text-sky-800">ተሳታፊ</p>
+                          <p className="font-mono-tabular mt-0.5 text-sm font-bold text-sky-950">
                             {report.participants_count ?? 0}
                           </p>
                         </div>
-                        <div>
-                          <p className="text-[11px] text-slate-500">አዲስ ነፍሳት</p>
-                          <p className="font-mono-tabular text-sm font-bold text-emerald-700">
+                        <div className="rounded-lg border border-emerald-100 bg-emerald-50/70 p-2.5 text-center">
+                          <p className="text-[11px] font-medium text-emerald-800">አዲስ ነፍሳት</p>
+                          <p className="font-mono-tabular mt-0.5 text-sm font-bold text-emerald-800">
                             {report.new_souls_or_members_count ?? 0}
                           </p>
                         </div>
                       </div>
 
-                      <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                         <div
-                          className="h-full rounded-full bg-rose-900"
+                          className="h-full rounded-full bg-gradient-to-r from-rose-700 to-amber-500"
                           style={{ width: `${score}%` }}
                         />
                       </div>

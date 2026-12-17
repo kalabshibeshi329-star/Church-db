@@ -1,12 +1,16 @@
 import {
   Briefcase,
+  Clock,
   Download,
   Eye,
   Pencil,
   Phone,
   Plus,
   Search,
+  Sparkles,
   Trash2,
+  UserCheck,
+  Users,
   X,
 } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
@@ -169,43 +173,75 @@ export function MinistersSection({
   return (
     <div className="space-y-5">
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">
-            አጠቃላይ አገልጋዮች እና አመልካቾች
-          </p>
-          <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
-            {counts.total}
-          </p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-indigo-600" />
+          <div className="flex items-start justify-between gap-3 p-5">
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                አጠቃላይ አገልጋዮች እና አመልካቾች
+              </p>
+              <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
+                {counts.total}
+              </p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+              <Users className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">
-            የሙሉ ጊዜ አገልጋዮች (Full-Time)
-          </p>
-          <p className="font-mono-tabular mt-2 text-3xl font-bold text-rose-900">
-            {counts.fullTime}
-          </p>
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-rose-800" />
+          <div className="flex items-start justify-between gap-3 p-5">
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                የሙሉ ጊዜ አገልጋዮች (Full-Time)
+              </p>
+              <p className="font-mono-tabular mt-2 text-3xl font-bold text-rose-900">
+                {counts.fullTime}
+              </p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-800">
+              <UserCheck className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">
-            እራስ አገዝ አገልጋዮች (Self-Supporting)
-          </p>
-          <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
-            {counts.selfSupporting}
-          </p>
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-teal-600" />
+          <div className="flex items-start justify-between gap-3 p-5">
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                እራስ አገዝ አገልጋዮች (Self-Supporting)
+              </p>
+              <p className="font-mono-tabular mt-2 text-3xl font-bold text-teal-800">
+                {counts.selfSupporting}
+              </p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">
-            ለሙሉ ጊዜ ያመለከቱ (Applicants)
-          </p>
-          <p className="font-mono-tabular mt-2 text-3xl font-bold text-amber-700">
-            {counts.applicants}
-          </p>
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-amber-500" />
+          <div className="flex items-start justify-between gap-3 p-5">
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                ለሙሉ ጊዜ ያመለከቱ (Applicants)
+              </p>
+              <p className="font-mono-tabular mt-2 text-3xl font-bold text-amber-700">
+                {counts.applicants}
+              </p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+              <Clock className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Direct Registration Form Triggers for the 3 Minister Categories */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
@@ -219,7 +255,7 @@ export function MinistersSection({
             <button
               type="button"
               onClick={() => openFormWithCategory('የሙሉ ጊዜ አገልጋይ')}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-rose-900 px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-white hover:bg-rose-950"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-800 to-rose-900 px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-white shadow-xs hover:from-rose-900 hover:to-rose-950"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>የሙሉ ጊዜ አገልጋይ</span>
@@ -227,7 +263,7 @@ export function MinistersSection({
             <button
               type="button"
               onClick={() => openFormWithCategory('እራስ አገዝ አገልጋይ')}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-slate-800 hover:bg-slate-50"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-teal-900 hover:bg-teal-100"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>እራስ አገዝ አገልጋይ ፎርም</span>
@@ -245,23 +281,23 @@ export function MinistersSection({
       </div>
 
       {/* Filters & Search */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-          <div className="relative lg:col-span-4">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="በስም፣ ስልክ ወይም የአገልግሎት ዘርፍ ይፈልጉ..."
-              className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
-            />
-          </div>
+      <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+          <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="በስም፣ ስልክ ወይም የአገልግሎት ዘርፍ ይፈልጉ..."
+                className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-900 focus:ring-2 focus:ring-rose-900/15 focus:outline-none"
+              />
+            </div>
 
-          <div className="lg:col-span-3">
             <select
               value={categoryFilter}
               onChange={(e) =>
@@ -276,9 +312,7 @@ export function MinistersSection({
                 </option>
               ))}
             </select>
-          </div>
 
-          <div className="lg:col-span-3">
             <select
               value={sectorFilter}
               onChange={(e) => setSectorFilter(e.target.value)}
@@ -293,15 +327,15 @@ export function MinistersSection({
             </select>
           </div>
 
-          <div className="lg:col-span-2">
+          <div className="shrink-0">
             <button
               type="button"
               onClick={() => exportMinistersToCsv(filteredMinisters)}
               disabled={filteredMinisters.length === 0}
-              className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold whitespace-nowrap text-emerald-900 hover:bg-emerald-100 disabled:opacity-50 xl:w-auto"
             >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              <span>CSV አውርድ</span>
+              <Download className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+              <span>Excel (.xlsx) አውርድ</span>
             </button>
           </div>
         </div>
@@ -340,66 +374,99 @@ export function MinistersSection({
         </div>
       ) : (
         <>
-          <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white md:block">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                  <th className="px-4 py-3">ሙሉ ስም</th>
-                  <th className="px-4 py-3">ስልክ</th>
-                  <th className="px-4 py-3">ምድብ (Category)</th>
-                  <th className="px-4 py-3">የአገልግሎት ዘርፍ</th>
-                  <th className="px-4 py-3">ሁኔታ</th>
-                  <th className="px-4 py-3 text-right">እርምጃዎች</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredMinisters.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50/80">
-                    <td className="px-4 py-3 font-medium text-slate-900">
-                      <button
-                        type="button"
-                        onClick={() => setViewingRecord(item)}
-                        className="text-left hover:text-rose-900 hover:underline"
-                      >
-                        {item.full_name}
-                      </button>
-                    </td>
-                    <td className="font-mono-tabular px-4 py-3 text-slate-700">{item.phone}</td>
-                    <td className="px-4 py-3 text-slate-700">{item.minister_category}</td>
-                    <td className="px-4 py-3 text-slate-600">{item.ministry_sector}</td>
-                    <td className="px-4 py-3 text-slate-700">{item.application_status}</td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setViewingRecord(item)}
-                          className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                          aria-label={`${item.full_name} ዝርዝር`}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(item)}
-                          className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-rose-900"
-                          aria-label={`${item.full_name} አስተካክል`}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeletingRecord(item)}
-                          className="rounded-md p-2 text-slate-500 hover:bg-red-50 hover:text-red-700"
-                          aria-label={`${item.full_name} ሰርዝ`}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
+          <div className="hidden overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[860px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-gradient-to-r from-teal-50/70 via-slate-50 to-amber-50/60 text-xs font-semibold text-slate-700">
+                    <th className="px-4 py-3.5 whitespace-nowrap">ሙሉ ስም</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">ስልክ</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">ምድብ (Category)</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">የአገልግሎት ዘርፍ</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">ሁኔታ</th>
+                    <th className="px-4 py-3.5 text-right whitespace-nowrap">እርምጃዎች</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredMinisters.map((item, idx) => {
+                    const tones = [
+                      'bg-rose-100 text-rose-800',
+                      'bg-teal-100 text-teal-800',
+                      'bg-amber-100 text-amber-800',
+                      'bg-indigo-100 text-indigo-800',
+                    ];
+                    const avatarTone = tones[idx % tones.length];
+                    return (
+                      <tr key={item.id} className="transition-colors hover:bg-teal-50/30">
+                        <td className="px-4 py-3.5 font-medium text-slate-900">
+                          <button
+                            type="button"
+                            onClick={() => setViewingRecord(item)}
+                            className="inline-flex items-center gap-2.5 text-left hover:text-rose-900 hover:underline"
+                          >
+                            <span
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${avatarTone}`}
+                              aria-hidden="true"
+                            >
+                              {item.full_name.trim().charAt(0) || 'አ'}
+                            </span>
+                            <span className="font-semibold">{item.full_name}</span>
+                          </button>
+                        </td>
+                        <td className="font-mono-tabular px-4 py-3.5 whitespace-nowrap text-slate-700">
+                          {item.phone}
+                        </td>
+                        <td className="px-4 py-3.5 text-slate-700">
+                          <span
+                            className={
+                              item.minister_category === 'የሙሉ ጊዜ አገልጋይ'
+                                ? 'font-semibold text-rose-900'
+                                : item.minister_category === 'እራስ አገዝ አገልጋይ'
+                                  ? 'font-semibold text-teal-800'
+                                  : 'font-semibold text-amber-800'
+                            }
+                          >
+                            {item.minister_category}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 text-slate-600">{item.ministry_sector}</td>
+                        <td className="px-4 py-3.5 whitespace-nowrap text-slate-700">
+                          {item.application_status}
+                        </td>
+                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setViewingRecord(item)}
+                              className="rounded-md p-2 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"
+                              aria-label={`${item.full_name} ዝርዝር`}
+                            >
+                              <Eye className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(item)}
+                              className="rounded-md p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-900"
+                              aria-label={`${item.full_name} አስተካክል`}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingRecord(item)}
+                              className="rounded-md p-2 text-slate-500 hover:bg-red-50 hover:text-red-700"
+                              aria-label={`${item.full_name} ሰርዝ`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div className="space-y-3 md:hidden">

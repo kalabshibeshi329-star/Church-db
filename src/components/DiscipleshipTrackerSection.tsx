@@ -1,8 +1,11 @@
 import {
+  Award,
+  BookOpen,
   ChevronDown,
   ChevronUp,
   Download,
   GraduationCap,
+  HeartHandshake,
   Pencil,
   Phone,
   Plus,
@@ -350,59 +353,91 @@ export function DiscipleshipTrackerSection({
   return (
     <div className="space-y-5">
       {/* KPI Summary Cards */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">የደህንነት ተማሪዎች (Salvation)</p>
-          <p className="font-mono-tabular mt-1.5 text-2xl font-bold text-slate-900">
-            {stats.salvationStudents}
-          </p>
-          <p className="font-mono-tabular mt-1 text-xs text-slate-500">
-            የመምህራን ቡድኖች፦ {stats.salvationGroups}
-          </p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-emerald-600" />
+          <div className="flex items-start justify-between gap-3 p-4">
+            <div>
+              <p className="text-xs font-medium text-slate-500">የደህንነት ተማሪዎች (Salvation)</p>
+              <p className="font-mono-tabular mt-1.5 text-2xl font-bold text-emerald-800">
+                {stats.salvationStudents}
+              </p>
+              <p className="font-mono-tabular mt-1 text-xs text-slate-500">
+                የመምህራን ቡድኖች፦ {stats.salvationGroups}
+              </p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <HeartHandshake className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">
-            የደቀመዝሙር ተማሪዎች (Discipleship)
-          </p>
-          <p className="font-mono-tabular mt-1.5 text-2xl font-bold text-rose-900">
-            {stats.discipleshipStudents}
-          </p>
-          <p className="font-mono-tabular mt-1 text-xs text-slate-500">
-            የመምህራን ቡድኖች፦ {stats.discipleshipGroups}
-          </p>
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-indigo-600" />
+          <div className="flex items-start justify-between gap-3 p-4">
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                የደቀመዝሙር ተማሪዎች (Discipleship)
+              </p>
+              <p className="font-mono-tabular mt-1.5 text-2xl font-bold text-indigo-800">
+                {stats.discipleshipStudents}
+              </p>
+              <p className="font-mono-tabular mt-1 text-xs text-slate-500">
+                የመምህራን ቡድኖች፦ {stats.discipleshipGroups}
+              </p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+              <GraduationCap className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">በመማር ላይ ያሉ ቡድኖች</p>
-          <p className="font-mono-tabular mt-1.5 text-2xl font-bold text-slate-900">
-            {stats.activeGroups}
-          </p>
-          <p className="font-mono-tabular mt-1 text-xs text-slate-500">
-            ከ{groups.length} አጠቃላይ ምድቦች
-          </p>
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-amber-500" />
+          <div className="flex items-start justify-between gap-3 p-4">
+            <div>
+              <p className="text-xs font-medium text-slate-500">በመማር ላይ ያሉ ቡድኖች</p>
+              <p className="font-mono-tabular mt-1.5 text-2xl font-bold text-slate-900">
+                {stats.activeGroups}
+              </p>
+              <p className="font-mono-tabular mt-1 text-xs text-amber-700">
+                ከ{groups.length} አጠቃላይ ምድቦች
+              </p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+              <BookOpen className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">ትምህርት ያጠናቀቁ ተማሪዎች</p>
-          <p className="font-mono-tabular mt-1.5 text-2xl font-bold text-emerald-700">
-            {stats.completedCount}
-          </p>
-          <p className="font-mono-tabular mt-1 text-xs text-slate-500">
-            በዝርዝር የተመዘገቡ፦ {students.length}
-          </p>
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-rose-800" />
+          <div className="flex items-start justify-between gap-3 p-4">
+            <div>
+              <p className="text-xs font-medium text-slate-500">ትምህርት ያጠናቀቁ ተማሪዎች</p>
+              <p className="font-mono-tabular mt-1.5 text-2xl font-bold text-rose-900">
+                {stats.completedCount}
+              </p>
+              <p className="font-mono-tabular mt-1 text-xs text-slate-500">
+                በዝርዝር የተመዘገቡ፦ {students.length}
+              </p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-800">
+              <Award className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Program Switcher & Filter Toolbar */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+      <div className="space-y-3 rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Segmented Control */}
           <div className="grid grid-cols-1 gap-1 rounded-lg bg-slate-100 p-1 sm:grid-cols-3">
             <button
               type="button"
               onClick={() => setProgramFilter('all')}
-              className={`min-h-[38px] rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`min-h-[38px] rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 programFilter === 'all'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -413,9 +448,9 @@ export function DiscipleshipTrackerSection({
             <button
               type="button"
               onClick={() => setProgramFilter('የደህንነት ትምህርት')}
-              className={`min-h-[38px] rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`min-h-[38px] rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 programFilter === 'የደህንነት ትምህርት'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-white text-emerald-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -424,9 +459,9 @@ export function DiscipleshipTrackerSection({
             <button
               type="button"
               onClick={() => setProgramFilter('የደቀመዝሙርነት ትምህርት')}
-              className={`min-h-[38px] rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`min-h-[38px] rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 programFilter === 'የደቀመዝሙርነት ትምህርት'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-white text-indigo-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -434,20 +469,20 @@ export function DiscipleshipTrackerSection({
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => exportDiscipleshipToCsv(filteredGroups, students)}
               disabled={filteredGroups.length === 0}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-emerald-900 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>CSV አውርድ</span>
+              <Download className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+              <span>Excel (.xlsx)</span>
             </button>
             <button
               type="button"
               onClick={() => openAddGroupModal()}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-rose-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-rose-950"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-800 to-rose-900 px-4 py-2 text-xs font-semibold whitespace-nowrap text-white shadow-xs transition-colors hover:from-rose-900 hover:to-rose-950"
             >
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>አዲስ የመምህር ቡድን</span>
@@ -585,11 +620,14 @@ export function DiscipleshipTrackerSection({
               MINISTRY_DEPARTMENTS.find((d) => d.value === group.department)?.label ??
               group.department;
 
+            const isSalvation = group.program_type === 'የደህንነት ትምህርት';
+
             return (
               <div
                 key={group.id}
-                className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+                className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs"
               >
+                <div className={`h-1 w-full ${isSalvation ? 'bg-emerald-600' : 'bg-indigo-600'}`} />
                 <div className="p-5">
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                     <div className="min-w-0 space-y-1.5">
@@ -597,7 +635,11 @@ export function DiscipleshipTrackerSection({
                         <h3 className="text-base font-bold text-slate-900">
                           {group.group_name}
                         </h3>
-                        <span className="text-xs font-semibold text-rose-900">
+                        <span
+                          className={`text-xs font-semibold ${
+                            isSalvation ? 'text-emerald-800' : 'text-indigo-800'
+                          }`}
+                        >
                           {group.program_type}
                         </span>
                         <span aria-hidden="true" className="text-slate-300">
@@ -729,15 +771,15 @@ export function DiscipleshipTrackerSection({
                       </p>
                     ) : (
                       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-                        <table className="w-full border-collapse text-left text-xs">
+                        <table className="w-full min-w-[760px] border-collapse text-left text-xs">
                           <thead>
-                            <tr className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600">
-                              <th className="px-3.5 py-2.5">የተማሪ ስም</th>
-                              <th className="px-3.5 py-2.5">ስልክ</th>
-                              <th className="px-3.5 py-2.5">ጾታ</th>
-                              <th className="px-3.5 py-2.5">የትምህርት ደረጃ / ምዕራፍ</th>
-                              <th className="px-3.5 py-2.5">ሁኔታ</th>
-                              <th className="px-3.5 py-2.5 text-right">እርምጃ</th>
+                            <tr className="border-b border-slate-200 bg-gradient-to-r from-emerald-50/70 via-slate-50 to-indigo-50/70 font-semibold text-slate-700">
+                              <th className="px-3.5 py-2.5 whitespace-nowrap">የተማሪ ስም</th>
+                              <th className="px-3.5 py-2.5 whitespace-nowrap">ስልክ</th>
+                              <th className="px-3.5 py-2.5 whitespace-nowrap">ጾታ</th>
+                              <th className="px-3.5 py-2.5 whitespace-nowrap">የትምህርት ደረጃ / ምዕራፍ</th>
+                              <th className="px-3.5 py-2.5 whitespace-nowrap">ሁኔታ</th>
+                              <th className="px-3.5 py-2.5 text-right whitespace-nowrap">እርምጃ</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
@@ -751,16 +793,16 @@ export function DiscipleshipTrackerSection({
                                     </div>
                                   )}
                                 </td>
-                                <td className="font-mono-tabular px-3.5 py-2.5 text-slate-700">
+                                <td className="font-mono-tabular px-3.5 py-2.5 whitespace-nowrap text-slate-700">
                                   {student.phone || '—'}
                                 </td>
-                                <td className="px-3.5 py-2.5 text-slate-600">
+                                <td className="px-3.5 py-2.5 whitespace-nowrap text-slate-600">
                                   {student.gender}
                                 </td>
                                 <td className="px-3.5 py-2.5 text-slate-700">
                                   {student.lesson_progress || '—'}
                                 </td>
-                                <td className="px-3.5 py-2.5">
+                                <td className="px-3.5 py-2.5 whitespace-nowrap">
                                   <span
                                     className={`font-semibold ${
                                       student.status === 'አጠናቋል'

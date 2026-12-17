@@ -1225,10 +1225,12 @@ export default function App() {
   // Gate: Authenticated user in live Supabase mode when portal_accounts schema is missing or access isn't assigned yet
   if (session && !isActivePreview && (portalSchemaMissing || !portalAccount || !portalAccount.is_active)) {
     return (
-      <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-10 sm:px-6">
-        <div className="mx-auto w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
+      <div className="flex min-h-screen flex-col justify-center bg-gradient-to-br from-rose-50 via-amber-50/40 to-indigo-50/60 px-4 py-10 sm:px-6">
+        <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="h-1.5 w-full bg-gradient-to-r from-rose-800 via-amber-500 to-indigo-700" />
+          <div className="p-6 sm:p-8">
           <div className="mb-4 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-rose-900 text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-rose-800 to-rose-950 text-amber-200 shadow-xs">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
@@ -1345,6 +1347,7 @@ export default function App() {
               <span>ውጣ (Sign Out)</span>
             </button>
           </div>
+          </div>
         </div>
 
         <SetupGuideModal
@@ -1396,7 +1399,7 @@ export default function App() {
     },
     {
       id: 'reports',
-      label: 'አጠቃላይ ድምር እና CSV',
+      label: 'አጠቃላይ ድምር እና Excel',
       shortLabel: 'ድምር ሪፖርት',
       icon: BarChart3,
       seniorOnly: true,
@@ -1424,16 +1427,28 @@ export default function App() {
       ? `የ${lockedDepartmentLabel} ፖርታል እና የስራ አፈጻጸም`
       : 'የአገልግሎት ዘርፎች ፖርታል እና የስራ አፈጻጸም',
     ministers: 'የሙሉ ጊዜ፣ እራስ አገዝ እና አመልካች አገልጋዮች',
-    reports: 'አጠቃላይ ድምር እና የExcel (CSV) ሪፖርት',
+    reports: 'አጠቃላይ ድምር እና የExcel (.xlsx) ሪፖርት',
     portalAccess: 'የአገልግሎት ክፍሎች ፖርታል መግቢያ እና ፈቃድ',
   };
+
+  const tabAccentMap: Record<ActiveTab, { badge: string; icon: typeof Users }> = {
+    deptReports: { badge: 'bg-rose-50 text-rose-800 border-rose-200/70', icon: ClipboardList },
+    directory: { badge: 'bg-indigo-50 text-indigo-700 border-indigo-200/70', icon: Users },
+    discipleship: { badge: 'bg-emerald-50 text-emerald-700 border-emerald-200/70', icon: GraduationCap },
+    deptRoster: { badge: 'bg-amber-50 text-amber-700 border-amber-200/70', icon: UserCheck },
+    ministers: { badge: 'bg-teal-50 text-teal-700 border-teal-200/70', icon: Briefcase },
+    reports: { badge: 'bg-violet-50 text-violet-700 border-violet-200/70', icon: BarChart3 },
+    portalAccess: { badge: 'bg-sky-50 text-sky-700 border-sky-200/70', icon: KeyRound },
+  };
+  const ActiveTabIcon = tabAccentMap[activeTab].icon;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-900 text-white">
+      <aside className="hidden w-68 shrink-0 flex-col bg-gradient-to-b from-[#6b0f2b] via-[#4a0b22] to-[#1e1b2e] text-white shadow-lg lg:sticky lg:top-0 lg:flex lg:h-screen">
+        <div className="h-1 w-full shrink-0 bg-gradient-to-r from-amber-400 via-rose-400 to-indigo-400" />
+        <div className="flex h-16 items-center gap-3 border-b border-white/10 px-5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-300/30">
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -1446,10 +1461,10 @@ export default function App() {
             </svg>
           </div>
           <div className="min-w-0">
-            <span className="block truncate text-sm font-bold text-slate-900">
+            <span className="block truncate text-sm font-bold text-white">
               ርሆቦት ሙሉ ወንጌል
             </span>
-            <span className="block truncate text-[11px] font-medium text-rose-900">
+            <span className="block truncate text-[11px] font-medium text-amber-200/90">
               {isSeniorPastor
                 ? 'ዋና መጋቢ (ሁሉም ክፍሎች)'
                 : `የ${lockedDepartmentLabel ?? 'ክፍል'} ፖርታል`}
@@ -1457,30 +1472,34 @@ export default function App() {
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3" aria-label="ዋና ማውጫ">
+        <nav className="flex-1 space-y-1.5 overflow-y-auto p-3.5" aria-label="ዋና ማውጫ">
           {navItems.map((item) => {
             const Icon = item.icon;
+            const isSelected = activeTab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex min-h-[42px] w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
-                  activeTab === item.id
-                    ? 'bg-rose-900 text-white'
-                    : 'text-slate-700 hover:bg-slate-100'
+                className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition-all ${
+                  isSelected
+                    ? 'bg-white text-rose-950 shadow-sm font-semibold'
+                    : 'text-rose-100/85 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">{item.label}</span>
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${isSelected ? 'text-rose-800' : 'text-amber-300/80'}`}
+                  aria-hidden="true"
+                />
+                <span className="truncate leading-snug">{item.label}</span>
               </button>
             );
           })}
         </nav>
 
-        <div className="space-y-2 border-t border-slate-200 p-4">
+        <div className="space-y-2.5 border-t border-white/10 bg-black/15 p-4">
           <div
-            className="truncate text-xs text-slate-500"
+            className="truncate rounded-lg bg-white/5 px-3 py-2 text-xs text-rose-100/85"
             title={session?.user.email ?? 'ቅድመ-እይታ ሁነታ (Preview)'}
           >
             {portalAccount?.full_name
@@ -1492,9 +1511,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => setSetupGuideOpen(true)}
-              className="flex min-h-[38px] w-full items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="flex min-h-[38px] w-full items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/15"
             >
-              <Database className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <Database className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
               <span>SQL እና Vercel መመሪያ</span>
             </button>
           )}
@@ -1502,9 +1521,9 @@ export default function App() {
           <button
             type="button"
             onClick={handleSignOut}
-            className="flex min-h-[38px] w-full items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-red-50 hover:text-red-700"
+            className="flex min-h-[38px] w-full items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-rose-100 transition-colors hover:bg-red-500/20 hover:text-white"
           >
-            <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <LogOut className="h-3.5 w-3.5 shrink-0 text-rose-200" aria-hidden="true" />
             <span>{isActivePreview ? 'የLogin ገጽ እይ' : 'ውጣ (Sign Out)'}</span>
           </button>
         </div>
@@ -1514,16 +1533,16 @@ export default function App() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/40"
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative z-50 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl">
-            <div className="flex h-14 items-center justify-between border-b border-slate-200 px-4">
+          <div className="relative z-50 flex w-72 max-w-[85vw] flex-col bg-gradient-to-b from-[#6b0f2b] via-[#4a0b22] to-[#1e1b2e] text-white shadow-xl">
+            <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
               <div className="min-w-0">
-                <span className="block truncate text-sm font-bold text-slate-900">
+                <span className="block truncate text-sm font-bold text-white">
                   ርሆቦት ሙሉ ወንጌል ዳታቤዝ
                 </span>
-                <span className="block truncate text-[11px] font-medium text-rose-900">
+                <span className="block truncate text-[11px] font-medium text-amber-200/90">
                   {isSeniorPastor
                     ? 'ዋና መጋቢ (ሁሉም ክፍሎች)'
                     : `የ${lockedDepartmentLabel ?? 'ክፍል'} ፖርታል`}
@@ -1532,7 +1551,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-rose-100 hover:bg-white/10"
                 aria-label="ዝጋ"
               >
                 <X className="h-5 w-5" />
@@ -1542,6 +1561,7 @@ export default function App() {
             <nav className="flex-1 space-y-1 p-3">
               {navItems.map((item) => {
                 const Icon = item.icon;
+                const isSelected = activeTab === item.id;
                 return (
                   <button
                     key={item.id}
@@ -1550,21 +1570,24 @@ export default function App() {
                       setActiveTab(item.id);
                       setMobileMenuOpen(false);
                     }}
-                    className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium ${
-                      activeTab === item.id
-                        ? 'bg-rose-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100'
+                    className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium ${
+                      isSelected
+                        ? 'bg-white text-rose-950 font-semibold'
+                        : 'text-rose-100/85 hover:bg-white/10'
                     }`}
                   >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${isSelected ? 'text-rose-800' : 'text-amber-300/80'}`}
+                      aria-hidden="true"
+                    />
                     <span className="truncate">{item.label}</span>
                   </button>
                 );
               })}
             </nav>
 
-            <div className="space-y-2 border-t border-slate-200 p-4">
-              <p className="truncate text-xs text-slate-500">
+            <div className="space-y-2 border-t border-white/10 bg-black/15 p-4">
+              <p className="truncate text-xs text-rose-100/80">
                 {session?.user.email ?? 'ቅድመ-እይታ ሁነታ (Preview)'}
               </p>
               {isSeniorPastor && (
@@ -1574,16 +1597,16 @@ export default function App() {
                     setMobileMenuOpen(false);
                     setSetupGuideOpen(true);
                   }}
-                  className="flex min-h-[42px] w-full items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700"
+                  className="flex min-h-[42px] w-full items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-white"
                 >
-                  <Database className="h-4 w-4" aria-hidden="true" />
+                  <Database className="h-4 w-4 text-amber-300" aria-hidden="true" />
                   <span>SQL እና Vercel መመሪያ</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="flex min-h-[42px] w-full items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50"
+                className="flex min-h-[42px] w-full items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-rose-100 hover:bg-red-500/20"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 <span>{isActivePreview ? 'የLogin ገጽ እይ' : 'ውጣ (Sign Out)'}</span>
@@ -1595,7 +1618,8 @@ export default function App() {
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:h-16 sm:px-6 lg:px-8">
+        <div className="h-1 w-full bg-gradient-to-r from-rose-800 via-amber-500 to-indigo-700" />
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-slate-200/90 bg-white/95 px-4 backdrop-blur-xs sm:h-16 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -1605,6 +1629,11 @@ export default function App() {
             >
               <Menu className="h-5 w-5" />
             </button>
+            <div
+              className={`hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border sm:flex ${tabAccentMap[activeTab].badge}`}
+            >
+              <ActiveTabIcon className="h-4 w-4" aria-hidden="true" />
+            </div>
             <h1 className="truncate text-base font-bold text-slate-900 sm:text-lg">
               {pageTitleMap[activeTab]}
             </h1>
@@ -1617,7 +1646,7 @@ export default function App() {
                 setEditingMember(null);
                 setFormModalOpen(true);
               }}
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg bg-rose-900 px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-white transition-colors hover:bg-rose-950 sm:px-4 sm:text-sm"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-800 to-rose-900 px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-white shadow-xs transition-all hover:from-rose-900 hover:to-rose-950 sm:px-4 sm:text-sm"
             >
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>አዲስ ምዕመን</span>
@@ -1635,7 +1664,7 @@ export default function App() {
                 onClick={() => setActiveTab(item.id)}
                 className={`min-h-[34px] shrink-0 rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                   activeTab === item.id
-                    ? 'bg-white text-slate-900 shadow-xs'
+                    ? 'bg-white text-rose-950 shadow-xs font-semibold'
                     : 'text-slate-600'
                 }`}
               >
@@ -1645,7 +1674,7 @@ export default function App() {
           </div>
         </div>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
           {isActivePreview && (
             <div className="mb-4 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950 sm:flex-row sm:items-center sm:justify-between sm:text-sm">
               <div className="space-y-1">

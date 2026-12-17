@@ -4,8 +4,10 @@ import {
   Phone,
   Plus,
   Search,
+  ShieldCheck,
   Trash2,
   UserCheck,
+  Users,
   X,
 } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
@@ -162,29 +164,53 @@ export function DepartmentRosterSection({
     <div className="space-y-5">
       {/* KPI Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">
-            በክፍሎች የተመዘገቡ አጠቃላይ (Total Roster)
-          </p>
-          <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
-            {roster.length}
-          </p>
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-indigo-600" />
+          <div className="flex items-start justify-between gap-3 p-5">
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                በክፍሎች የተመዘገቡ አጠቃላይ (Total Roster)
+              </p>
+              <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
+                {roster.length}
+              </p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+              <Users className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">
-            የአገልግሎት ክፍል ተጠሪዎች (Leaders)
-          </p>
-          <p className="font-mono-tabular mt-2 text-3xl font-bold text-rose-900">
-            {leadersCount}
-          </p>
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-rose-800" />
+          <div className="flex items-start justify-between gap-3 p-5">
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                የአገልግሎት ክፍል ተጠሪዎች (Leaders)
+              </p>
+              <p className="font-mono-tabular mt-2 text-3xl font-bold text-rose-900">
+                {leadersCount}
+              </p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-800">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">
-            የክፍሉ አባላት (Department Members)
-          </p>
-          <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
-            {membersCount}
-          </p>
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-emerald-600" />
+          <div className="flex items-start justify-between gap-3 p-5">
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                የክፍሉ አባላት (Department Members)
+              </p>
+              <p className="font-mono-tabular mt-2 text-3xl font-bold text-emerald-700">
+                {membersCount}
+              </p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <UserCheck className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -261,20 +287,20 @@ export function DepartmentRosterSection({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => exportRosterToCsv(filteredRoster)}
               disabled={filteredRoster.length === 0}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium whitespace-nowrap text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:text-sm"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-emerald-900 hover:bg-emerald-100 disabled:opacity-50 sm:text-sm"
             >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              <span>CSV</span>
+              <Download className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+              <span>Excel (.xlsx)</span>
             </button>
             <button
               type="button"
               onClick={() => openAddModal(true)}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-rose-900 px-4 py-2 text-xs font-semibold whitespace-nowrap text-white hover:bg-rose-950 sm:text-sm"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-800 to-rose-900 px-4 py-2 text-xs font-semibold whitespace-nowrap text-white shadow-xs hover:from-rose-900 hover:to-rose-950 sm:text-sm"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>ተጠሪ / አባል መዝግብ</span>
@@ -334,56 +360,85 @@ export function DepartmentRosterSection({
         </div>
       ) : (
         <>
-          <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white md:block">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                  <th className="px-4 py-3">ሙሉ ስም</th>
-                  <th className="px-4 py-3">ስልክ</th>
-                  <th className="px-4 py-3">የአገልግሎት ክፍል</th>
-                  <th className="px-4 py-3">ኃላፊነት / ሚና</th>
-                  <th className="px-4 py-3">የገቡበት ቀን</th>
-                  <th className="px-4 py-3 text-right">እርምጃዎች</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredRoster.map((entry) => (
-                  <tr key={entry.id} className="hover:bg-slate-50/80">
-                    <td className="px-4 py-3 font-medium text-slate-900">{entry.full_name}</td>
-                    <td className="font-mono-tabular px-4 py-3 text-slate-700">{entry.phone}</td>
-                    <td className="px-4 py-3 text-slate-700">{entry.department}</td>
-                    <td className="px-4 py-3">
-                      <span className={entry.is_leader ? 'font-semibold text-rose-900' : 'text-slate-600'}>
-                        {entry.role_title}
-                      </span>
-                    </td>
-                    <td className="font-mono-tabular px-4 py-3 text-slate-500">
-                      {entry.joined_date || '—'}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(entry)}
-                          className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-rose-900"
-                          aria-label={`${entry.full_name} አስተካክል`}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeletingEntry(entry)}
-                          className="rounded-md p-2 text-slate-500 hover:bg-red-50 hover:text-red-700"
-                          aria-label={`${entry.full_name} ሰርዝ`}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
+          <div className="hidden overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[840px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-gradient-to-r from-indigo-50/70 via-slate-50 to-rose-50/60 text-xs font-semibold text-slate-700">
+                    <th className="px-4 py-3.5 whitespace-nowrap">ሙሉ ስም</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">ስልክ</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">የአገልግሎት ክፍል</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">ኃላፊነት / ሚና</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">የገቡበት ቀን</th>
+                    <th className="px-4 py-3.5 text-right whitespace-nowrap">እርምጃዎች</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredRoster.map((entry, idx) => {
+                    const tones = [
+                      'bg-indigo-100 text-indigo-800',
+                      'bg-rose-100 text-rose-800',
+                      'bg-emerald-100 text-emerald-800',
+                      'bg-amber-100 text-amber-800',
+                    ];
+                    const avatarTone = tones[idx % tones.length];
+                    return (
+                      <tr key={entry.id} className="transition-colors hover:bg-indigo-50/30">
+                        <td className="px-4 py-3.5 font-medium text-slate-900">
+                          <div className="flex items-center gap-2.5">
+                            <span
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${avatarTone}`}
+                              aria-hidden="true"
+                            >
+                              {entry.full_name.trim().charAt(0) || 'ተ'}
+                            </span>
+                            <span className="font-semibold">{entry.full_name}</span>
+                          </div>
+                        </td>
+                        <td className="font-mono-tabular px-4 py-3.5 whitespace-nowrap text-slate-700">
+                          {entry.phone}
+                        </td>
+                        <td className="px-4 py-3.5 text-slate-700">{entry.department}</td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span
+                            className={
+                              entry.is_leader
+                                ? 'font-semibold text-rose-900'
+                                : 'font-medium text-emerald-800'
+                            }
+                          >
+                            {entry.role_title}
+                          </span>
+                        </td>
+                        <td className="font-mono-tabular px-4 py-3.5 whitespace-nowrap text-slate-500">
+                          {entry.joined_date || '—'}
+                        </td>
+                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(entry)}
+                              className="rounded-md p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-900"
+                              aria-label={`${entry.full_name} አስተካክል`}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingEntry(entry)}
+                              className="rounded-md p-2 text-slate-500 hover:bg-red-50 hover:text-red-700"
+                              aria-label={`${entry.full_name} ሰርዝ`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div className="space-y-3 md:hidden">

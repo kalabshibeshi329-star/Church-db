@@ -8,6 +8,7 @@ import {
   Plus,
   ShieldCheck,
   Trash2,
+  UserCheck,
   UserCog,
   X,
 } from 'lucide-react';
@@ -170,39 +171,63 @@ export function PortalAccessSection({
     <div className="space-y-6">
       {/* KPI Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">
-            መግቢያ የተሰጣቸው የአገልግሎት ክፍሎች
-          </p>
-          <p className="font-mono-tabular mt-2 text-3xl font-bold text-rose-900">
-            {stats.configuredDepartmentsCount} / {MINISTRY_DEPARTMENTS.length}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">እያንዳንዱ ክፍል የራሱን ፖርታል ብቻ ያያል</p>
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-rose-800" />
+          <div className="flex items-start justify-between gap-3 p-5">
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                መግቢያ የተሰጣቸው የአገልግሎት ክፍሎች
+              </p>
+              <p className="font-mono-tabular mt-2 text-3xl font-bold text-rose-900">
+                {stats.configuredDepartmentsCount} / {MINISTRY_DEPARTMENTS.length}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">እያንዳንዱ ክፍል የራሱን ፖርታል ብቻ ያያል</p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-800">
+              <KeyRound className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">
-            የዋና መጋቢ / ጠቅላላ አስተዳዳሪ መለያዎች
-          </p>
-          <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
-            {stats.seniorCount}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">ሁሉንም ክፍሎች እና ሪፖርቶች ይቆጣጠራሉ</p>
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-indigo-600" />
+          <div className="flex items-start justify-between gap-3 p-5">
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                የዋና መጋቢ / ጠቅላላ አስተዳዳሪ መለያዎች
+              </p>
+              <p className="font-mono-tabular mt-2 text-3xl font-bold text-indigo-800">
+                {stats.seniorCount}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">ሁሉንም ክፍሎች እና ሪፖርቶች ይቆጣጠራሉ</p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">
-            አጠቃላይ የተፈቀዱ መለያዎች
-          </p>
-          <p className="font-mono-tabular mt-2 text-3xl font-bold text-slate-900">
-            {stats.total}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">ንቁ እና የተመዘገቡ ተጠቃሚዎች</p>
+        <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+          <div className="h-1 bg-emerald-600" />
+          <div className="flex items-start justify-between gap-3 p-5">
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                አጠቃላይ የተፈቀዱ መለያዎች
+              </p>
+              <p className="font-mono-tabular mt-2 text-3xl font-bold text-emerald-700">
+                {stats.total}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">ንቁ እና የተመዘገቡ ተጠቃሚዎች</p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <UserCheck className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Header & Action Bar */}
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
             የየአገልግሎት ክፍሉ የራሱ ፖርታል መግቢያ እና ፓስወርድ ማስተዳደሪያ
@@ -214,7 +239,7 @@ export function PortalAccessSection({
         <button
           type="button"
           onClick={() => openCreateForDepartment()}
-          className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-lg bg-rose-900 px-4 py-2 text-xs font-semibold whitespace-nowrap text-white hover:bg-rose-950 sm:text-sm"
+          className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-800 to-rose-900 px-4 py-2 text-xs font-semibold whitespace-nowrap text-white shadow-xs hover:from-rose-900 hover:to-rose-950 sm:text-sm"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>አዲስ የፖርታል መግቢያ ስጥ</span>
@@ -242,13 +267,13 @@ export function PortalAccessSection({
       ) : (
         <>
           {/* All 12 Department Portal Assignments */}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="border-b border-slate-200 px-5 py-4">
+          <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+            <div className="border-b border-slate-200 bg-gradient-to-r from-sky-50/60 via-white to-rose-50/50 px-5 py-4">
               <h3 className="text-sm font-semibold text-slate-900 sm:text-base">
                 1. የ12ቱ የአገልግሎት ክፍሎች የፖርታል ሁኔታ
               </h3>
             </div>
-            <div className="grid grid-cols-1 divide-y divide-slate-100 md:grid-cols-2 md:divide-x md:divide-y-0">
+            <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-2 md:p-5">
               {MINISTRY_DEPARTMENTS.map((dept) => {
                 const assigned = accounts.filter(
                   (a) => a.role === 'department_leader' && a.department === dept.value
@@ -258,7 +283,13 @@ export function PortalAccessSection({
                 return (
                   <div
                     key={dept.value}
-                    className="flex items-center justify-between gap-3 border-b border-slate-100 p-4 last:border-b-0"
+                    className={`flex items-center justify-between gap-3 rounded-xl border p-4 transition-colors ${
+                      activeAcc?.is_active
+                        ? 'border-emerald-200/80 bg-emerald-50/35'
+                        : activeAcc
+                          ? 'border-amber-200/80 bg-amber-50/35'
+                          : 'border-slate-200 bg-slate-50/40'
+                    }`}
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-slate-900">{dept.label}</p>
@@ -274,18 +305,18 @@ export function PortalAccessSection({
                         >
                           <Copy className="h-3 w-3" aria-hidden="true" />
                           {copiedEmail === (activeAcc ? activeAcc.email : dept.portalEmail) && (
-                            <span className="text-[10px] text-emerald-700">ተቀድቷል</span>
+                            <span className="text-[10px] font-medium text-emerald-700">ተቀድቷል</span>
                           )}
                         </button>
                       </div>
-                      <p className="mt-1 text-xs">
+                      <p className="mt-1.5 text-xs">
                         {activeAcc ? (
                           <span
                             className={`inline-flex items-center gap-1 font-medium ${
                               activeAcc.is_active ? 'text-emerald-700' : 'text-amber-700'
                             }`}
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span>
                               {activeAcc.full_name} ·{' '}
                               {activeAcc.is_active ? 'ንቁ ፖርታል' : 'ታግዷል'}
@@ -293,7 +324,7 @@ export function PortalAccessSection({
                             </span>
                           </span>
                         ) : (
-                          <span className="text-slate-400">መግቢያ ገና አልተፈጠረለትም</span>
+                          <span className="text-slate-500">መግቢያ ገና አልተፈጠረለትም</span>
                         )}
                       </p>
                     </div>
@@ -303,10 +334,10 @@ export function PortalAccessSection({
                       onClick={() =>
                         activeAcc ? openEditModal(activeAcc) : openCreateForDepartment(dept.value)
                       }
-                      className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                      className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${
                         activeAcc
                           ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                          : 'bg-rose-900 text-white hover:bg-rose-950'
+                          : 'bg-gradient-to-r from-rose-800 to-rose-900 text-white hover:from-rose-900 hover:to-rose-950'
                       }`}
                     >
                       {activeAcc ? (

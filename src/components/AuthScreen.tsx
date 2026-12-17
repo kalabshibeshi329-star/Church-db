@@ -127,16 +127,16 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-10 sm:px-6">
+    <div className="relative flex min-h-screen flex-col justify-center overflow-hidden bg-gradient-to-br from-rose-50 via-amber-50/50 to-indigo-50/70 px-4 py-10 sm:px-6">
       <div className="mx-auto w-full max-w-md">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-white text-rose-900">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-800 to-rose-950 text-amber-200 shadow-md ring-1 ring-rose-900/20">
             <svg
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.75"
-              className="h-6 w-6"
+              strokeWidth="2"
+              className="h-7 w-7"
               aria-hidden="true"
             >
               <path d="M12 3v18M7 8.5h10" strokeLinecap="round" />
@@ -145,12 +145,14 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
           <h1 className="text-balance text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
             ርሆቦት ሙሉ ወንጌል — የምዕመናን እና የአገልግሎት ዳታቤዝ
           </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
+          <p className="mt-1.5 text-sm font-medium text-rose-900/80">
             Rehobot Mulu Wengel Church Database
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
+        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+          <div className="h-1.5 w-full bg-gradient-to-r from-rose-800 via-amber-500 to-indigo-700" />
+          <div className="p-6 sm:p-8">
           {!isSupabaseConfigured && (
             <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
               <div className="flex items-start gap-2.5">
@@ -437,6 +439,7 @@ export function AuthScreen({ onOpenSetupGuide, onEnterPreview }: AuthScreenProps
               </button>
             )}
           </form>
+          </div>
         </div>
 
         <div className="mt-5 flex items-center justify-between px-1 text-xs text-slate-500">
